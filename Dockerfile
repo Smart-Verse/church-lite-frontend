@@ -1,33 +1,23 @@
-
-FROM node:20 as build
-
-
-ARG REPO_URL=https://github.com/Church-Lite/church-lite-frontend.git
-ARG GIT_TOKEN
-
-
+# Stage 1: Build da aplicação Angular (gera a pasta dist/)
+FROM node:22-alpine AS build
 WORKDIR /app
 
+COPY package*.json ./
+RUN npm ci
 
-RUN apt-get update && apt-get install -y git
+COPY . .
+ARG BUILD_CONFIG=development
+RUN npx ng build --configuration ${BUILD_CONFIG}
 
-
-RUN git clone https://${GIT_TOKEN}:x-oauth-basic@github.com/Church-Lite/church-lite-frontend.git .
-
-
-RUN npm install
-
-
-RUN npm run build
-
-
+# Stage 2: Nginx servindo os arquivos estáticos de dist/
 FROM nginx:alpine
 
-
-COPY --from=build /app/dist/church-lite-frontend/browser /usr/share/nginx/html
-
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist/church-lite-frontend/browser /usr/share/nginx/html/church-lite
+RUN if [ ! -f /usr/share/nginx/html/church-lite/index.html ] && [ -f /usr/share/nginx/html/church-lite/index.dev.html ]; then \
+      cp /usr/share/nginx/html/church-lite/index.dev.html /usr/share/nginx/html/church-lite/index.html; \
+    fi
 
 EXPOSE 80
-
 
 CMD ["nginx", "-g", "daemon off;"]
