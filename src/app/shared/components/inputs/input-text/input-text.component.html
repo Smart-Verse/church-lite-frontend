@@ -1,7 +1,7 @@
 
 <p-floatLabel>
   @if (fieldType === 'input-text') {
-    <input  [type]="type"
+    <input [type]="type" [attr.id]="inputId" [attr.maxlength]="maxLength"
       [pTooltip]="guidance"
       [pAutoFocus]="focus"
       [disabled]="disabled"
@@ -13,7 +13,7 @@
       class="w-full outlined"/>
   }
   @if (fieldType === 'input-text-area') {
-    <textarea
+    <textarea [attr.id]="inputId" [attr.maxlength]="maxLength"
       [pTooltip]="guidance"
       rows="5"
       cols="30"
@@ -26,6 +26,6 @@
       class="w-full outlined">
     </textarea>
   }
-  <label id="">{{label}}</label>
+  <label [attr.for]="inputId">{{label}}</label>
 </p-floatLabel>
 

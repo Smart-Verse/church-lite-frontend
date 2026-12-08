@@ -1,0 +1,164 @@
+<header class="checkout-header">
+  <div class="checkout-header__inner">
+    <a class="checkout-brand" [routerLink]="returnUrl">
+      <img src="icons/church-lite-192.png" width="34" height="34" alt="" />
+      <span>SmartChurch</span>
+    </a>
+    <span class="checkout-header__security">
+      <i class="pi pi-lock" aria-hidden="true"></i>
+      {{ translate.translate('subscription_secure_checkout') }}
+    </span>
+  </div>
+</header>
+
+<main class="checkout-page">
+  <a class="checkout-back" [routerLink]="returnUrl">
+    <i class="pi pi-arrow-left" aria-hidden="true"></i>
+    {{ translate.translate('subscription_checkout_back') }}
+  </a>
+
+  @if (activated) {
+    <section class="activation" role="status">
+      <i class="pi pi-check-circle" aria-hidden="true"></i>
+      <h1>{{ translate.translate('subscription_checkout_activated') }}</h1>
+      <p>{{ planLabel(planCode) }} · {{ cycleLabel(billingCycle) }}</p>
+      <a class="p-button p-component" [routerLink]="returnUrl">{{ translate.translate('subscription_checkout_done') }}</a>
+    </section>
+  } @else {
+    <h1>{{ translate.translate('subscription_checkout_title') }}</h1>
+
+    <div class="checkout-layout">
+      <div class="checkout-selection">
+        <section class="checkout-panel">
+          <fieldset class="checkout-fieldset" [disabled]="checkoutLoading">
+            <legend>{{ translate.translate('subscription_choose_plan') }}</legend>
+            <div class="plan-options">
+              @for (plan of plans; track plan.code) {
+                <label class="plan-option" [class.selected]="plan.code === planCode">
+                  <input type="radio" name="subscriptionPlan" [value]="plan.code"
+                    [checked]="plan.code === planCode" (change)="planCode = plan.code; selectOffer()" />
+                  <span class="plan-option__details">
+                    <strong>{{ translate.translate(plan.labelKey) }}</strong>
+                    <span class="plan-features">
+                      @for (feature of plan.features; track feature) {
+                        <span><i class="pi pi-check" aria-hidden="true"></i>{{ translate.translate(feature) }}</span>
+                      }
+                    </span>
+                  </span>
+                </label>
+              }
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="checkout-panel">
+          <fieldset class="checkout-fieldset" [disabled]="checkoutLoading">
+            <legend>{{ translate.translate('subscription_billing_cycle') }}</legend>
+            <div class="cycle-options">
+              @for (cycle of cycles; track cycle.value) {
+                <label class="cycle-option" [class.selected]="cycle.value === billingCycle">
+                  <input type="radio" name="subscriptionCycle" [value]="cycle.value"
+                    [checked]="cycle.value === billingCycle" (change)="billingCycle = cycle.value; selectOffer()" />
+                  {{ translate.translate(cycle.labelKey) }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="checkout-panel coupon-panel" aria-labelledby="coupon-heading">
+          <h2 id="coupon-heading">
+            <i class="pi pi-ticket" aria-hidden="true"></i>
+            {{ translate.translate('subscription_promotion_code') }}
+          </h2>
+          <form class="promotion-form" (ngSubmit)="applyPromotion()">
+            <app-input-text name="promotionCode" inputId="subscription-promotion-code" [maxLength]="80" type="text"
+              [label]="translate.translate('subscription_promotion_input')"
+              [(ngModel)]="promotionCode" [disabled]="checkoutLoading || quoteLoading || !!appliedCode" />
+            @if (appliedCode || (quoteError && promotionCode)) {
+              <p-button type="button" severity="secondary" [outlined]="true" [disabled]="checkoutLoading"
+                [label]="translate.translate('subscription_promotion_remove')" (onClick)="removePromotion()" />
+            } @else {
+              <p-button type="submit" severity="secondary" [outlined]="true"
+                [disabled]="checkoutLoading || quoteLoading || !promotionCode.trim()"
+                [label]="translate.translate('subscription_promotion_apply')" />
+            }
+          </form>
+          @if (appliedCode && quote) {
+            <p class="promotion-applied" role="status">
+              <i class="pi pi-check-circle" aria-hidden="true"></i>
+              {{ appliedCode }} · {{ quote.promotionDiscountPercentage }}% {{ translate.translate('subscription_discount') }}
+            </p>
+          }
+        </section>
+      </div>
+
+      <aside class="checkout-summary" [attr.aria-busy]="quoteLoading" aria-labelledby="checkout-summary-heading">
+        <header>
+          <h2 id="checkout-summary-heading">{{ translate.translate('subscription_order_summary') }}</h2>
+          <p>{{ planLabel(planCode) }} · {{ cycleLabel(billingCycle) }}</p>
+        </header>
+        <div class="checkout-summary__body">
+          @if (quoteLoading) {
+            <p class="quote-message" role="status">{{ translate.translate('subscription_quote_loading') }}</p>
+          } @else if (quoteError) {
+            <p class="checkout-error" role="alert">{{ translate.translate(quoteError) }}</p>
+            <p-button severity="secondary" [outlined]="true" [label]="translate.translate('subscription_checkout_retry')"
+              (onClick)="refreshQuote(promotionCode.trim())" />
+          } @else if (quote) {
+            <dl class="checkout-totals">
+              <div>
+                <dt>{{ translate.translate('subscription_cycle_subtotal') }}</dt><dd>{{ money(quote.baseAmountCents) }}</dd>
+              </div>
+              @if (quote.cycleDiscountCents > 0) {
+                <div class="discount-line">
+                  <dt>{{ translate.translate('subscription_cycle_discount') }}</dt><dd>−{{ money(quote.cycleDiscountCents) }}</dd>
+                </div>
+              }
+              @if (quote.promotionDiscountCents > 0 || appliedCode) {
+                <div class="discount-line">
+                  <dt>{{ translate.translate('subscription_promotion_discount') }}</dt><dd>−{{ money(quote.promotionDiscountCents) }}</dd>
+                </div>
+              }
+              <div class="checkout-total">
+                <dt>{{ translate.translate('subscription_checkout_total') }}</dt><dd>{{ money(quote.amountCents) }}</dd>
+              </div>
+            </dl>
+            <p-button styleClass="w-full" [icon]="quote.amountCents === 0 ? 'pi pi-check' : 'pi pi-arrow-right'"
+              iconPos="right" [label]="translate.translate(quote.amountCents === 0 ? 'subscription_checkout_activate' : 'subscription_checkout_continue')"
+              [loading]="checkoutLoading" (onClick)="checkout()" />
+            <p class="checkout-note">
+              {{ translate.translate(quote.amountCents === 0 ? 'subscription_checkout_free_note' : 'subscription_checkout_security') }}
+            </p>
+          }
+        </div>
+      </aside>
+    </div>
+  }
+
+  @if (historyLoading || history.length) {
+    <details class="checkout-panel payment-history" [open]="activated">
+      <summary>{{ translate.translate('subscription_payment_history') }}</summary>
+      @if (historyLoading) {
+        <p role="status">{{ translate.translate('subscription_payment_history_loading') }}</p>
+      } @else {
+        <div class="payment-history__list">
+          @for (payment of history.slice(0, 5); track payment.id) {
+            <div class="payment-history__item">
+              <div>
+                <b>{{ planLabel(payment.planCode) }}</b>
+                <small>{{ cycleLabel(payment.billingCycle) }} · {{ payment.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+              </div>
+              <div class="payment-history__summary">
+                <b>{{ money(payment.amountCents) }}</b>
+                <span [class]="'status status--' + payment.status.toLowerCase()">
+                  {{ statusLabel(payment.status) }}
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </details>
+  }
+</main>

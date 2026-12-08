@@ -52,6 +52,12 @@ import { MemberGroupDetailComponent } from './pages/member-groups/member-group-d
 import {BalanceTransfersComponent} from './pages/balance-transfers/balance-transfers.component';
 
 export const routes: Routes = [
+  {
+    path: 'checkout',
+    canActivate: [privateGuard, staffGuard],
+    loadComponent: () => import('./pages/subscription-checkout/subscription-checkout.component')
+      .then(module => module.SubscriptionCheckoutComponent),
+  },
   { path: 'member-access/confirm/:token', component: MemberAccessConfirmComponent },
   { path: 'member-access/:churchId/:memberId', component: MemberAccessComponent },
   { path: 'member-access/:churchId', component: MemberAccessComponent },

@@ -35,6 +35,8 @@ import {AutoCompleteModule} from "primeng/autocomplete";
 })
 export class InputTextComponent extends AppControlValueAccessor {
 
+  @Input() inputId: string | null = null;
+  @Input() maxLength: number | null = null;
   @Input() fieldType: string = "input-text";
 
   constructor(private readonly fieldServiceInputText: FieldsService){

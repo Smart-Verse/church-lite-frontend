@@ -8,7 +8,6 @@ import {ImageUploadService} from '../../shared/components/inputs/image-upload/im
 import {ToastService} from '../../shared/services/toast/toast.service';
 import {TranslateService} from '../../shared/services/translate/translate.service';
 import {SubscriptionService} from '../../shared/services/subscription/subscription.service';
-import {Router} from '@angular/router';
 
 interface ReportTemplate {
   id?: string;
@@ -31,13 +30,12 @@ export class ReportTemplateComponent implements OnInit {
   loading = false;
   saving = false;
 
-  constructor(private http: HttpClient, private images: ImageUploadService, private toast: ToastService, public translate: TranslateService, private subscription: SubscriptionService, private router: Router) {
+  constructor(private http: HttpClient, private images: ImageUploadService, private toast: ToastService, public translate: TranslateService, private subscription: SubscriptionService) {
   }
 
   ngOnInit() {
     if (!this.subscription.hasFeature('REPORT_TEMPLATE')) {
-      this.subscription.requestUpgrade();
-      this.router.navigate(['/home/dashboard']);
+      this.subscription.requestUpgrade('/home/dashboard');
       return;
     }
     this.breadcrumbItems = [{label: this.translate.translate('menu_report_header')}];

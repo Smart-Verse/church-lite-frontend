@@ -660,3 +660,13 @@ O formulário reutiliza `app-auto-complete`, `app-input-number`, `app-input-date
 Observações usam obrigatoriamente `fieldType="input-text-area"`. Em caso de sucesso, o formulário é resetado, volta ao
 estado pristine/untouched e conserva apenas a data atual. O `AutoCompleteComponent.writeValue` limpa explicitamente o
 estado visual interno do PrimeNG ao receber nulo, para o texto exibido nunca divergir do valor do `FormControl`.
+
+## Checkout de assinatura e códigos promocionais
+
+A página de contratação em `/checkout` reúne a seleção de plano e periodicidade e um resumo
+com os valores calculados pelo backend. Os atalhos da gestão abrem a rota, que usa um
+cabeçalho próprio e permite retornar à tela de origem. O campo de código usa `app-input-text`. Aplicar um código consulta
+`quoteSubscriptionPayment` sem reservar uma vaga. A confirmação envia o total cotado a
+`createPaymentLink` para que uma alteração de preço exija nova revisão. A resposta
+`activated: true` exibe a confirmação na página e atualiza assinatura e histórico. Cobranças
+com valor positivo continuam pelo link do Smart Payment.

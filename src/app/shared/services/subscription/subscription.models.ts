@@ -48,14 +48,27 @@ export interface CurrentSubscriptionResponse {
 export type BillingCycle = 'MONTHLY' | 'QUARTERLY' | 'SEMIANNUAL';
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'EXPIRED';
 
-export interface CreatePaymentLinkRequest {
-  planCode: 'ESSENTIAL' | 'PREMIUM';
+export type PaidPlanCode = 'ESSENTIAL' | 'PREMIUM';
+
+export interface SubscriptionQuoteRequest {
+  planCode: PaidPlanCode;
   billingCycle: BillingCycle;
+  promotionCode?: string;
+}
+
+export interface SubscriptionQuote {
+  baseAmountCents: number;
+  monthlyAmountCents: number;
+  cycleDiscountCents: number;
+  promotionDiscountCents: number;
+  promotionDiscountPercentage: number;
+  amountCents: number;
 }
 
 export interface CreatePaymentLinkResponse {
-  url: string;
-  orderNsu: string;
+  url?: string | null;
+  orderNsu?: string | null;
+  activated: boolean;
   status: string;
   reused: boolean;
 }

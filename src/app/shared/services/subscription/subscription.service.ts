@@ -1,14 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { finalize, Observable } from 'rxjs';
 import {
-  BillingCycle,
   CreatePaymentLinkResponse,
   CurrentSubscription,
   CurrentSubscriptionResponse,
   PaymentHistoryResponse,
   SubscriptionFeature,
   SubscriptionResource,
+  SubscriptionQuote,
+  SubscriptionQuoteRequest,
   SubscriptionResourceUsage
 } from './subscription.models';
 
@@ -23,9 +25,8 @@ export class SubscriptionService {
   readonly loading = this.loadingState.asReadonly();
   readonly resolved = this.resolvedState.asReadonly();
   readonly isFree = computed(() => this.currentState()?.planCode === 'FREE');
-  readonly upgradeVisible = signal(false);
 
-  constructor(private readonly http: HttpClient) {}
+  constructor(private readonly http: HttpClient, private readonly router: Router) {}
 
   load(force = false): void {
     if (this.requestInProgress || (!force && this.currentState())) return;
@@ -46,7 +47,6 @@ export class SubscriptionService {
   reset(): void {
     this.currentState.set(null);
     this.resolvedState.set(false);
-    this.upgradeVisible.set(false);
   }
 
   resource(resource: SubscriptionResource): SubscriptionResourceUsage | undefined {
@@ -62,18 +62,19 @@ export class SubscriptionService {
     return this.currentState()?.features.find(item => item.feature === feature)?.enabled ?? false;
   }
 
-  requestUpgrade(): void {
-    this.upgradeVisible.set(true);
+  requestUpgrade(returnUrl = this.router.url): void {
+    void this.router.navigate(['/checkout'], { state: { returnUrl } });
+  }
+
+  quotePayment(request: SubscriptionQuoteRequest): Observable<SubscriptionQuote> {
+    return this.http.post<SubscriptionQuote>('quoteSubscriptionPayment', request);
   }
 
   createPaymentLink(
-    planCode: 'ESSENTIAL' | 'PREMIUM',
-    billingCycle: BillingCycle
+    request: SubscriptionQuoteRequest,
+    expectedAmountCents: number
   ): Observable<CreatePaymentLinkResponse> {
-    return this.http.post<CreatePaymentLinkResponse>('createPaymentLink', {
-      planCode,
-      billingCycle
-    });
+    return this.http.post<CreatePaymentLinkResponse>('createPaymentLink', { ...request, expectedAmountCents });
   }
 
   paymentHistory(): Observable<PaymentHistoryResponse> {

@@ -12,7 +12,6 @@ import {CrudService} from '../../shared/services/crud/crud.service';
 import {ToastService} from '../../shared/services/toast/toast.service';
 import {TranslateService, TranslationOverride} from '../../shared/services/translate/translate.service';
 import {SubscriptionService} from '../../shared/services/subscription/subscription.service';
-import {Router} from '@angular/router';
 
 interface TranslationRow {
   key: string;
@@ -46,15 +45,13 @@ export class TranslationsComponent implements OnInit {
     public readonly translateService: TranslateService,
     private readonly crud: CrudService,
     private readonly toast: ToastService,
-    private readonly subscription: SubscriptionService,
-    private readonly router: Router
+    private readonly subscription: SubscriptionService
   ) {
   }
 
   ngOnInit(): void {
     if (!this.subscription.hasFeature('CUSTOM_TRANSLATIONS')) {
-      this.subscription.requestUpgrade();
-      this.router.navigate(['/home/dashboard']);
+      this.subscription.requestUpgrade('/home/dashboard');
       return;
     }
     this.language = this.translateService.currentLanguage();
