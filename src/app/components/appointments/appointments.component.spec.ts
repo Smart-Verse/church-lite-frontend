@@ -1,4 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {DynamicDialogConfig, DynamicDialogRef} from 'primeng/dynamicdialog';
 
 import {AppointmentsComponent} from './appointments.component';
 
@@ -8,7 +9,8 @@ describe('AppointmentsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AppointmentsComponent]
+      imports: [AppointmentsComponent],
+      providers: [DynamicDialogConfig, DynamicDialogRef],
     })
       .compileComponents();
 

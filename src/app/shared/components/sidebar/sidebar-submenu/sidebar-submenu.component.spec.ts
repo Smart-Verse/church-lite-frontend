@@ -14,6 +14,7 @@ describe('SidebarSubmenuComponent', () => {
     
     fixture = TestBed.createComponent(SidebarSubmenuComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('menu', { name: 'Cadastros', submenu: [] });
     fixture.detectChanges();
   });
 

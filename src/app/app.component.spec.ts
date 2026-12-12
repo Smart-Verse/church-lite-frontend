@@ -20,10 +20,11 @@ describe('AppComponent', () => {
     expect(app.title).toEqual('church-lite-frontend');
   });
 
-  it('should render title', () => {
+  it('should render the router outlet and global toast', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, church-lite-frontend');
+    expect(compiled.querySelector('router-outlet')).not.toBeNull();
+    expect(compiled.querySelector('p-toast')).not.toBeNull();
   });
 });

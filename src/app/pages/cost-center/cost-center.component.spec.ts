@@ -1,4 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {RegisterService} from '../../services/register/register.service';
 
 import {CostCenterComponent} from './cost-center.component';
 
@@ -8,7 +9,10 @@ describe('CostCenterComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CostCenterComponent]
+      imports: [CostCenterComponent],
+      providers: [
+        {provide: RegisterService, useValue: {getModel: () => ({fields: []})}},
+      ],
     })
       .compileComponents();
 

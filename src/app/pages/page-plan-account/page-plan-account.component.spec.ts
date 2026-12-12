@@ -1,4 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {RegisterService} from '../../services/register/register.service';
 
 import {PagePlanAccountComponent} from './page-plan-account.component';
 
@@ -8,7 +9,10 @@ describe('PagePlanAccountComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PagePlanAccountComponent]
+      imports: [PagePlanAccountComponent],
+      providers: [
+        {provide: RegisterService, useValue: {getModel: () => ({fields: []})}},
+      ],
     })
       .compileComponents();
 

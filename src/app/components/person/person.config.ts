@@ -211,6 +211,12 @@ export class PersonConfig {
           hidden: false,
           type: 'string',
         },
+        {
+          fieldName: 'functions',
+          required: false,
+          hidden: false,
+          type: 'array',
+        },
       ],
     },
   ];
