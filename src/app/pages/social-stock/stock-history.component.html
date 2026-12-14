@@ -1,0 +1,20 @@
+<app-loading [showLoading]="loading && !appending" />
+<section [class.list-page]="!beneficiaryId" [class.stock-history]="beneficiaryId">
+  @if (!beneficiaryId) {
+    <nav class="list-page__breadcrumb" aria-label="Breadcrumb">
+      <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/home/dashboard'}" [model]="[
+        {label:t.translate('stock_social'),routerLink:'/home/social-stock'},{label:t.translate('stock_movements')}]" />
+    </nav>
+    <header class="list-page__header">
+      <h1>{{ t.translate('stock_movements') }}</h1>
+      <p>{{ t.translate('stock_history_description') }}</p>
+    </header>
+  }
+  @if (beneficiaryId) { <h2>{{ t.translate('stock_beneficiary_history') }}</h2> }
+  @if (error) { <p class="stock-error" role="alert">{{ t.translate(error) }}</p> }
+  <div [class.list-page__content]="!beneficiaryId">
+    <app-datatable [config]="table" [loading]="loading" [readOnly]="true" [selectable]="!beneficiaryId"
+                   [showQuickSearch]="!beneficiaryId" [searchByTerm]="!beneficiaryId"
+                   [sortable]="false" (onRefresh)="load($event)" />
+  </div>
+</section>

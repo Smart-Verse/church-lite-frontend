@@ -8,6 +8,9 @@
       <a [routerLink]="item.route" routerLinkActive="active" [routerLinkActiveOptions]="{exact:item.exact}"
          [pTooltip]="collapsed?item.label:''" tooltipPosition="right"><i
         [class]="item.icon"></i><span>{{ item.label }}</span></a>
+    } @if (showSocialNeeds) {
+      <a routerLink="/member/social-needs" routerLinkActive="active" [pTooltip]="collapsed ? t.translate('stock_social') : ''"
+        tooltipPosition="right"><i class="pi pi-heart"></i><span>{{ t.translate('stock_social') }}</span></a>
     }</nav>
     <footer><a routerLink="/member/profile" routerLinkActive="active" [pTooltip]="collapsed?'Meu perfil':''"
                tooltipPosition="right"><i class="pi pi-user"></i><span>Meu perfil</span></a>@if (canSwitchToStaff) {
@@ -27,11 +30,29 @@
   <main class="member-content">
     <router-outlet/>
   </main>
-  <nav class="mobile-nav" aria-label="Navegação do Portal do Membro">@for (item of items; track item.route) {
-    <a [routerLink]="item.route" routerLinkActive="active" [routerLinkActiveOptions]="{exact:item.exact}"><i
-      [class]="item.icon"></i><span>{{ item.label }}</span></a>
-  }<a routerLink="/member/profile" routerLinkActive="active"><i
-    class="pi pi-user"></i><span>Perfil</span></a>@if (canSwitchToStaff) {
-    <button type="button" (click)="switchToStaff()"><i class="pi pi-briefcase"></i><span>Gestão</span></button>
-  }</nav>
+  <nav class="mobile-nav" aria-label="Navegação do Portal do Membro">
+    @for (item of items.slice(0, 4); track item.route) {
+      <a [routerLink]="item.route" routerLinkActive="active" [routerLinkActiveOptions]="{exact:item.exact}">
+        <i [class]="item.icon"></i><span>{{ item.label }}</span>
+      </a>
+    }
+    <button type="button" [attr.aria-expanded]="moreVisible" (click)="moreVisible = true">
+      <i class="pi pi-ellipsis-h"></i><span>{{ t.translate('stock_member_more') }}</span>
+    </button>
+  </nav>
 </div>
+<p-drawer position="bottom" [(visible)]="moreVisible" [header]="t.translate('stock_member_more')"
+  [style]="{height:'auto',maxHeight:'75dvh'}">
+  <div class="member-more">
+    @if (showSocialNeeds) {
+      <a routerLink="/member/social-needs" (click)="moreVisible = false"><i class="pi pi-heart"></i>{{ t.translate('stock_social') }}</a>
+    }
+    @for (item of items.slice(4); track item.route) {
+      <a [routerLink]="item.route" (click)="moreVisible = false"><i [class]="item.icon"></i>{{ item.label }}</a>
+    }
+    <a routerLink="/member/profile" (click)="moreVisible = false"><i class="pi pi-user"></i>{{ t.translate('stock_member_profile') }}</a>
+    @if (canSwitchToStaff) {
+      <button type="button" (click)="moreVisible = false; switchToStaff()"><i class="pi pi-briefcase"></i>{{ t.translate('stock_member_staff') }}</button>
+    }
+  </div>
+</p-drawer>

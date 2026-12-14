@@ -202,3 +202,20 @@
     grid-template-columns:repeat(3, 1fr)
   }
 }
+
+.stock-needs-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .7rem;
+  margin: 0 0 1rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: .85rem;
+  background: color-mix(in srgb, var(--p-primary-color) 9%, var(--p-content-background));
+  color: var(--p-text-color);
+  text-decoration: none;
+  font-weight: 650;
+
+  i { color: var(--p-primary-color); }
+}

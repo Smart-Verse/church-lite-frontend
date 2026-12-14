@@ -1,4 +1,7 @@
-import {Component} from '@angular/core';
+import {Component, DestroyRef, inject} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {TranslateService} from '../../shared/services/translate/translate.service';
+import {SocialStockApi} from '../social-stock/social-stock.api';
 import {Router, RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
 import {SharedCommonModule} from '../../shared/common/shared-common.module';
 import {CookiesService} from '../../shared/services/cookies/cookies.service';
@@ -13,6 +16,9 @@ import {TooltipModule} from 'primeng/tooltip';
 })
 export class MemberLayoutComponent {
   collapsed = false;
+  moreVisible = false;
+  showSocialNeeds = false;
+  readonly t = inject(TranslateService);
   readonly canSwitchToStaff: boolean;
   readonly items = [{
     label: 'Feed',
@@ -32,6 +38,10 @@ export class MemberLayoutComponent {
   }];
 
   constructor(private readonly cookies: CookiesService, private readonly router: Router) {
+    inject(SocialStockApi).needs().pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe({
+      next: data => this.showSocialNeeds = data.enabled,
+      error: () => this.showSocialNeeds = false
+    });
     this.canSwitchToStaff = this.cookies.get(EnumCookie.AVAILABLE_ACCESS_PROFILES).split(',').includes('STAFF');
   }
 

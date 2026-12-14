@@ -65,6 +65,7 @@ export const routes: Routes = [
   { path: 'member', component:MemberLayoutComponent, canActivate: [privateGuard, memberGuard], children: [
     {path: '', component: MemberFeedComponent},
     {path: 'contributions', component: MemberHomeComponent},
+    {path: 'social-needs', loadComponent: () => import('./pages/social-stock/member-social-needs.component').then(m => m.MemberSocialNeedsComponent)},
     {path: 'finance', component: MemberFinanceComponent},
     {path: 'approvals', component: MemberApprovalsComponent}
     ,{path: 'groups', component: MemberGroupsComponent}
@@ -191,6 +192,16 @@ export const routes: Routes = [
       { path: 'register/eventsType/:id', component: EventsTypeComponent },
       { path: 'register/cells/new', component: CellComponent },
       { path: 'register/cells/:id', component: CellComponent },
+      { path: 'social-stock', loadComponent: () => import('./pages/social-stock/stock-dashboard.component').then(m => m.StockDashboardComponent) },
+      { path: 'social-stock/exit/new', loadComponent: () => import('./pages/social-stock/stock-exit.component').then(m => m.StockExitComponent) },
+      { path: 'social-stock/movements', loadComponent: () => import('./pages/social-stock/stock-history.component').then(m => m.StockHistoryComponent) },
+      { path: 'social-stock/settings', loadComponent: () => import('./pages/social-stock/stock-settings.component').then(m => m.StockSettingsComponent) },
+      { path: 'register/socialStockCategories/new', loadComponent: () => import('./pages/social-stock/stock-record.component').then(m => m.StockRecordComponent), data: {stockCatalog: 'socialStockCategories'} },
+      { path: 'register/socialStockCategories/:id', loadComponent: () => import('./pages/social-stock/stock-record.component').then(m => m.StockRecordComponent), data: {stockCatalog: 'socialStockCategories'} },
+      { path: 'register/socialStockItems/new', loadComponent: () => import('./pages/social-stock/stock-record.component').then(m => m.StockRecordComponent), data: {stockCatalog: 'socialStockItems'} },
+      { path: 'register/socialStockItems/:id', loadComponent: () => import('./pages/social-stock/stock-record.component').then(m => m.StockRecordComponent), data: {stockCatalog: 'socialStockItems'} },
+      { path: 'register/socialBeneficiaries/new', loadComponent: () => import('./pages/social-stock/stock-record.component').then(m => m.StockRecordComponent), data: {stockCatalog: 'socialBeneficiaries'} },
+      { path: 'register/socialBeneficiaries/:id', loadComponent: () => import('./pages/social-stock/stock-record.component').then(m => m.StockRecordComponent), data: {stockCatalog: 'socialBeneficiaries'} },
       { path: 'register/:hash/new', component: PersonComponent },
       { path: 'register/:hash/:id', component: PersonComponent },
       { path: 'register/:hash', component: RegisterComponent },

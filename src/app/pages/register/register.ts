@@ -11,6 +11,9 @@ import {MemberFunctionComponent} from '../../components/member-function/member-f
 import {RecurringFinancialComponent} from '../recurring-financial/recurring-financial.component';
 
 export const config: RegisterRoutes[] = [
+  {header: 'stock_categories', view: 'socialStockCategories', route: 'socialStockCategory', paramExtra: '', defaultFilter: ''},
+  {header: 'stock_items', view: 'socialStockItems', route: 'socialStockItem', paramExtra: '', defaultFilter: ''},
+  {header: 'stock_beneficiaries', view: 'socialBeneficiaries', route: 'socialBeneficiary', paramExtra: '', defaultFilter: ''},
   {
     header: 'registrations_persons_members',
     view: 'personMembers',
@@ -139,5 +142,5 @@ export class RegisterRoutes {
   route: string = 'person';
   paramExtra: string = '';
   defaultFilter: string = '';
-  component: Type<any> = PersonComponent;
+  component?: Type<any> = PersonComponent;
 }

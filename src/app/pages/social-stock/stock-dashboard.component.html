@@ -1,0 +1,164 @@
+<app-loading [showLoading]="loading" />
+<section class="entity-page stock-stack">
+  <nav class="entity-page__breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/home/dashboard'}"
+      [model]="[{label:t.translate('stock_social')},{label:t.translate('stock_dashboard')}]" />
+  </nav>
+  <header class="entity-page__header">
+    <div><h1>{{ t.translate('stock_dashboard') }}</h1><p>{{ t.translate('stock_dashboard_description') }}</p></div>
+    <div class="entity-page__actions">
+      <p-button icon="pi pi-plus" [label]="t.translate('stock_entry')" [disabled]="!dashboard" (onClick)="begin('entry')" />
+      <a class="p-button p-button-outlined" routerLink="/home/social-stock/exit/new">
+        <i class="pi pi-minus" aria-hidden="true"></i>{{ t.translate('stock_exit') }}
+      </a>
+    </div>
+  </header>
+  @if (loadError) {
+    <p class="stock-error" role="alert">{{ t.translate(loadError) }}</p>
+    <p-button [label]="t.translate('stock_retry')" (onClick)="load()" />
+  }
+  @if (dashboard; as data) {
+    <div class="stock-kpis">
+      <button type="button" class="stock-danger" (click)="selectKpi('critical','out')">
+        <span><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ t.translate('stock_status_out') }}</span><strong>{{ data.outOfStock }}</strong>
+      </button>
+      <button type="button" class="stock-warning" (click)="selectKpi('critical','low')">
+        <span><i class="pi pi-chart-bar" aria-hidden="true"></i>{{ t.translate('stock_status_low') }}</span><strong>{{ data.low }}</strong>
+      </button>
+      <button type="button" class="stock-warning" (click)="selectKpi('dates')">
+        <span><i class="pi pi-calendar" aria-hidden="true"></i>{{ t.translate('stock_expiration_attention') }}</span><strong>{{ data.expired + data.expiring }}</strong>
+      </button>
+      <button type="button" (click)="selectKpi('items')">
+        <span><i class="pi pi-box" aria-hidden="true"></i>{{ t.translate('stock_monitored') }}</span><strong>{{ data.items.length }}</strong>
+      </button>
+    </div>
+
+    <section class="stock-panel">
+      <p-tabs [value]="tab" (valueChange)="tab = $event ?? 'critical'; status = 'all'">
+        <p-tablist>
+          <p-tab value="critical">{{ t.translate('stock_critical') }}</p-tab>
+          <p-tab value="dates">{{ t.translate('stock_expirations') }}</p-tab>
+          <p-tab value="items">{{ t.translate('stock_all_items') }}</p-tab>
+        </p-tablist>
+      </p-tabs>
+      @if (tab === 'dates') {
+        <div class="stock-list">
+          @for (batch of data.batches; track batch.id) {
+            @let days = daysLeft(batch);
+            <article class="stock-row">
+              <div><strong>{{ batch.item.name }}</strong><small>{{ localDate(batch.expirationDate) | date:'shortDate' }}</small></div>
+              <span>{{ batch.remainingQuantity | number:'1.0-3' }} {{ t.translate('stock_unit_' + batch.item.unit) }}</span>
+              <span class="stock-tag" [class.stock-danger]="days < 0" [class.stock-warning]="days >= 0 && days <= data.expirationWarningDays">
+                @if (days < 0) { {{ t.translate('stock_expired_days') }} {{ -days }} }
+                @else if (days <= data.expirationWarningDays) { {{ t.translate('stock_expires_in') }} {{ days }} }
+                @else { {{ t.translate('stock_valid') }} }
+              </span>
+              @if (days < 0) {
+                <div class="stock-actions stock-actions--end stock-row-actions">
+                  <p-button size="small" [outlined]="true" [label]="t.translate('stock_dispose')" (onClick)="begin('exit', batch.item, batch)" />
+                </div>
+              }
+            </article>
+          } @empty { <p class="stock-hint">{{ t.translate('stock_no_batches') }}</p> }
+        </div>
+      } @else {
+        <div class="stock-toolbar">
+          @if (tab === 'critical') {
+            <p-button icon="pi pi-whatsapp" [outlined]="true" [label]="t.translate('stock_copy_list')" [disabled]="!shareableNeeds.length" (onClick)="copyList()" />
+            <p-button icon="pi pi-send" [outlined]="true" [label]="t.translate('stock_preview_publish')" [disabled]="!shareableNeeds.length" (onClick)="openPreview()" />
+          } @else {
+            <p-button icon="pi pi-sliders-h" [outlined]="true" [label]="t.translate('stock_adjustment')" (onClick)="begin('adjustment')" />
+          }
+        </div>
+        <div class="stock-fields stock-drawer-body">
+          <app-input-text [(ngModel)]="search" type="text" [label]="t.translate('stock_search')" />
+          <app-dropdown [(ngModel)]="category" [options]="categories" optionLabel="name" optionValue="id" [label]="t.translate('stock_categories')" />
+          <app-dropdown [(ngModel)]="status" [options]="statuses" optionLabel="name" optionValue="id" [label]="t.translate('stock_status')" />
+        </div>
+        <div class="stock-list">
+          @for (item of displayed; track item.id) {
+            @let level = itemStatus(item);
+            <article class="stock-row">
+              <div><strong>{{ item.name }}</strong><small>{{ item.category.name }}</small></div>
+              <div>{{ item.currentQuantity | number:'1.0-3' }} / {{ item.minimumQuantity | number:'1.0-3' }}
+                {{ t.translate('stock_unit_' + item.unit) }}<small>{{ t.translate('stock_balance_minimum') }}</small></div>
+              <div>
+                <span class="stock-tag" [class.stock-danger]="level === 'out'" [class.stock-warning]="level === 'low'">
+                  {{ t.translate('stock_status_' + level) }}
+                </span>
+                @if (missing(item) > 0) { <small>{{ t.translate('stock_missing') }} {{ missing(item) | number:'1.0-3' }}</small> }
+              </div>
+              <div class="stock-actions stock-actions--end stock-row-actions">
+                <p-button size="small" icon="pi pi-plus" [label]="t.translate('stock_add')" (onClick)="begin('entry',item)" />
+                @if (tab === 'items') {
+                  <a class="p-button p-button-outlined p-button-sm" routerLink="/home/social-stock/exit/new"
+                    [queryParams]="{itemId:item.id}" [attr.aria-label]="t.translate('stock_exit')">
+                    <i class="pi pi-minus" aria-hidden="true"></i>
+                  </a>
+                  <a class="p-button p-button-outlined p-button-sm" [routerLink]="['/home/register/socialStockItems',item.id]"
+                    [attr.aria-label]="t.translate('entity_edit')"><i class="pi pi-pencil" aria-hidden="true"></i></a>
+                }
+              </div>
+            </article>
+          } @empty { <p class="stock-hint">{{ t.translate('stock_no_items') }}</p> }
+        </div>
+      }
+    </section>
+  }
+</section>
+
+<p-drawer position="right" [(visible)]="drawer"
+  [header]="t.translate('stock_' + operation)" [style]="{width:'min(100%, 34rem)'}">
+  @if (drawer) {
+    <div class="stock-fields stock-fields--pair stock-drawer-body">
+      @if (itemLocked) {
+        <app-input-text class="stock-wide" [ngModel]="item?.name" [disabled]="true" type="text"
+          [label]="t.translate('stock_item')" />
+      } @else {
+        <app-auto-complete class="stock-wide" [ngModel]="item" (ngModelChange)="item = $event; batchId = 'auto'"
+          [searchOptions]="itemOptions" optionLabel="name" [label]="t.translate('stock_item')" />
+      }
+      <app-input-number [(ngModel)]="quantity" [label]="t.translate('stock_quantity')" />
+      <app-input-date [(ngModel)]="movementDate" [label]="t.translate('stock_movement_date')" />
+      @if (item?.id) {
+        <p class="stock-wide stock-hint">{{ t.translate('stock_available') }} {{ available | number:'1.0-3' }}
+          {{ t.translate('stock_unit_' + item?.unit) }}</p>
+      }
+      @if (withdrawing && batchOptions.length > 0) {
+        <app-dropdown class="stock-wide" [(ngModel)]="batchId" [options]="batchOptions" optionLabel="name" optionValue="id"
+          [disabled]="reason === 'EXPIRATION'" [label]="t.translate('stock_batch')" />
+      }
+      @if (!withdrawing) {
+        <app-input-date [(ngModel)]="expirationDate" [label]="t.translate('stock_expiration')" />
+      }
+      @if (operation === 'entry') {
+        <app-dropdown [(ngModel)]="reason" [options]="reasons" optionLabel="name" optionValue="id"
+          [label]="t.translate('stock_reason')" />
+      }
+      <app-input-text class="stock-wide" [(ngModel)]="notes" fieldType="input-text-area" [label]="t.translate('stock_notes')" />
+      @if (withdrawing && item?.id && quantity && (item!.currentQuantity - (quantity < 0 ? -quantity : quantity)) <= item!.minimumQuantity) {
+        <p class="stock-wide stock-tag stock-warning">{{ t.translate('stock_exit_warning') }}</p>
+      }
+      @if (movementError) { <p class="stock-wide stock-error" role="alert">{{ t.translate(movementError) }}</p> }
+    </div>
+  }
+  <ng-template #footer>
+    <div class="stock-actions stock-actions--end stock-footer-actions">
+      <p-button [outlined]="true" [label]="t.translate('common_action_cancel')" [disabled]="saving" (onClick)="drawer = false" />
+      <p-button icon="pi pi-check" [label]="t.translate('common_action_save')" [loading]="saving" (onClick)="submit()" />
+    </div>
+  </ng-template>
+</p-drawer>
+
+<p-dialog [(visible)]="previewVisible" [modal]="true" [draggable]="false" [style]="{width:'min(94vw, 32rem)'}"
+  [header]="t.translate('stock_preview_publish')">
+  @if (previewError) { <p class="stock-error" role="alert">{{ t.translate(previewError) }}</p> }
+  <p class="stock-preview">{{ previewContent }}</p>
+  @if (!previewContent && !previewLoading && !previewError) { <p>{{ t.translate('stock_no_needs') }}</p> }
+  <ng-template #footer>
+    <div class="stock-actions stock-actions--end stock-footer-actions">
+      <p-button [outlined]="true" [label]="t.translate('common_action_cancel')" (onClick)="previewVisible = false" />
+      <p-button [label]="t.translate('stock_publish')" [disabled]="!previewContent" [loading]="previewLoading" (onClick)="publish()" />
+    </div>
+  </ng-template>
+</p-dialog>

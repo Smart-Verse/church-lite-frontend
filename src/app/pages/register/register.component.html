@@ -1,17 +1,17 @@
 <app-loading [showLoading]="showLoading"/>
-<section class="register-page">
-  <nav class="register-page__breadcrumb" aria-label="Breadcrumb">
+<section class="list-page register-page">
+  <nav class="list-page__breadcrumb" aria-label="Breadcrumb">
     <p-breadcrumb [model]="breadcrumbItems" [home]="breadcrumbHome"/>
   </nav>
 
-  <header class="register-page__header">
+  <header class="list-page__header">
     <div>
       <h1>{{ translateService.translate(configuration.header) }}</h1>
       <p>{{ translateService.translate('datatable_page_description') }}</p>
     </div>
   </header>
 
-  <main class="register-page__content">
+  <main class="list-page__content">
     <app-datatable
       (onRefresh)="onLoadAllData($event)"
       (onRegister)="onSelectedData($event)"

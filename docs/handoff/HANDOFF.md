@@ -670,3 +670,9 @@ cabeçalho próprio e permite retornar à tela de origem. O campo de código usa
 `createPaymentLink` para que uma alteração de preço exija nova revisão. A resposta
 `activated: true` exibe a confirmação na página e atualiza assinatura e histórico. Cobranças
 com valor positivo continuam pelo link do Smart Payment.
+
+## Estoque da Assistência Social
+
+A área `/home/social-stock` abre painel, movimentações, configurações e cadastros de itens,
+categorias e famílias. O Portal mostra a vitrine em `/member/social-needs` quando habilitada.
+A seleção de autor e as movimentações usam componentes de entrada compartilhados.

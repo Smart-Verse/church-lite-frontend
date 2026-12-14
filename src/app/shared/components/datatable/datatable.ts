@@ -1,3 +1,10 @@
+import { RequestData } from '../../interfaces/request-data';
+
+export interface DataTableRequest extends RequestData {
+    filterParams?: Readonly<Record<string, string>>;
+    searchTerm?: string;
+}
+
 export class DataTable {
     values: any[] = [];
     fields: Column[] = [];

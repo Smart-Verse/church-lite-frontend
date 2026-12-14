@@ -26,6 +26,12 @@
 .sidebar__panel { flex: 0 0 var(--sidebar-panel); width: var(--sidebar-panel); min-width: 0; overflow: hidden; border-left: 1px solid var(--p-content-border-color); background: var(--p-content-background); animation: panel-in .2s ease both; }
 .content { box-sizing: border-box; height: 100dvh; min-height: 0; margin-left: var(--sidebar-rail); padding: 10px; overflow: auto; transition: margin-left .24s ease; }
 .content.menu-expanded { margin-left: calc(var(--sidebar-rail) + var(--sidebar-panel)); }
+.content:has(> .fill-content-height) {
+  display: flex;
+  flex-direction: column;
+
+  > app-subscription-banner { flex: none; }
+}
 .mobile-toolbar { position: sticky; z-index: 999; top: 0; display: flex; align-items: center; gap: .8rem; height: 58px; padding: 0 .85rem; border-bottom: 1px solid var(--p-content-border-color); background: color-mix(in srgb, var(--p-content-background), transparent 4%); backdrop-filter: blur(14px); }
 .mobile-toolbar__menu { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--p-content-border-color); border-radius: 10px; background: var(--p-form-field-background); color: var(--p-text-color); cursor: pointer; }
 .mobile-toolbar__brand { display: flex; align-items: center; gap: .6rem; }

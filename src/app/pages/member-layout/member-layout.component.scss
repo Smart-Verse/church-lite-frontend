@@ -109,7 +109,7 @@
   display: none
 }
 
-@media(max-width: 720px) {
+@media(max-width: 767px) {
   :host {
     padding-bottom: 68px
   }
@@ -186,5 +186,28 @@
   .mobile-nav a.active {
     color: var(--p-primary-color);
     font-weight: 700
+  }
+}
+
+.member-more {
+  display: grid;
+  gap: .35rem;
+
+  a, button {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .85rem;
+    border: 1px solid var(--p-content-border-color);
+    border-radius: .75rem;
+    background: var(--p-content-background);
+    color: var(--p-text-color);
+    text-decoration: none;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover { background: var(--p-content-hover-background); }
+    i { color: var(--p-primary-color); }
   }
 }

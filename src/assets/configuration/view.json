@@ -1,4 +1,7 @@
 [
+  {"hash":"socialStockCategories","route":"socialStockCategory","filters":[{"field":"name","type":"string","label":"common_name"}],"fields":[{"field":"name","header":"common_name","width":"50%"},{"field":"description","header":"common_description","width":"50%"}]},
+  {"hash":"socialStockItems","route":"socialStockItem","filters":[{"field":"name","type":"string","label":"common_name"}],"fields":[{"field":"name","header":"common_name","width":"25%"},{"field":"category.name","header":"stock_category","width":"25%"},{"field":"currentQuantity","header":"stock_current","width":"25%"},{"field":"minimumQuantity","header":"stock_minimum","width":"25%"}]},
+  {"hash":"socialBeneficiaries","route":"socialBeneficiary","filters":[{"field":"responsibleName","type":"string","label":"stock_responsible"}],"fields":[{"field":"responsibleName","header":"stock_responsible","width":"50%"},{"field":"neighborhood","header":"stock_neighborhood","width":"50%"}]},
   {
     "route": "person",
     "hash": "personMembers",

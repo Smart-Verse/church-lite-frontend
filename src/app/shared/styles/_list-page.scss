@@ -1,0 +1,60 @@
+.list-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.25rem 0.75rem 1rem;
+  background: transparent;
+}
+
+.list-page__breadcrumb,
+.list-page__header,
+.list-page__content {
+  width: 100%;
+  margin-inline: auto;
+}
+
+:host ::ng-deep .list-page__breadcrumb .p-breadcrumb {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.78rem;
+}
+
+.list-page__header {
+  flex: 0 0 auto;
+  padding: 1rem 0 1.25rem;
+}
+
+.list-page__header h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.list-page__header p {
+  margin: 0.4rem 0 0;
+  color: var(--p-text-muted-color);
+  font-size: 0.82rem;
+}
+
+.list-page__content {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (max-width: 768px) {
+  .list-page {
+    padding: 1rem 0;
+  }
+
+  .list-page__breadcrumb,
+  .list-page__header {
+    box-sizing: border-box;
+    padding-inline: 1rem;
+  }
+
+  .list-page__header {
+    padding-top: 0.85rem;
+  }
+}

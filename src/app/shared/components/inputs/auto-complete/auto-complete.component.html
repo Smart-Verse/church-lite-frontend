@@ -1,7 +1,7 @@
 <p-floatLabel>
   <p-autoComplete
     (onSelect)="onSelected()"
-    (ngModelChange)="onChange($event)"
+    (ngModelChange)="updateFromView($event)"
     [ngModel]="value"
       [pAutoFocus]="focus"
     [dropdown]="true"

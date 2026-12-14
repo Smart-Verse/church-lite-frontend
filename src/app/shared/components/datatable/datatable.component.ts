@@ -12,10 +12,11 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
-import {DatePipe, isPlatformBrowser} from '@angular/common';
+import {DatePipe, isPlatformBrowser, NgTemplateOutlet} from '@angular/common';
 import {ButtonModule} from 'primeng/button';
+import {CheckboxModule} from 'primeng/checkbox';
 import {TableModule} from 'primeng/table';
-import {DataTable, Filters} from './datatable';
+import {DataTable, DataTableRequest, Filters} from './datatable';
 import {DrawerModule} from 'primeng/drawer';
 import {RequestData} from "../../interfaces/request-data";
 import {IconFieldModule} from "primeng/iconfield";
@@ -45,6 +46,7 @@ export enum Action {
   selector: 'app-datatable',
   imports: [
     ButtonModule,
+    CheckboxModule,
     TableModule,
     DrawerModule,
     IconFieldModule,
@@ -58,7 +60,8 @@ export enum Action {
     ScreenReportButtonComponent,
     InputDateComponent,
     AutoCompleteComponent,
-    DropdownComponent
+    DropdownComponent,
+    NgTemplateOutlet
   ],
   providers: [
     ConfirmationService,
@@ -72,6 +75,7 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   sidebarVisible: boolean = false;
   quickSearch: string = "";
+  selectedRows: unknown[] = [];
   filterValues: Record<string, any> = {};
   appliedFilter: string = "";
   orderField: string = "";
@@ -79,12 +83,19 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
   readonly tableStyle = {width: "100%", "min-width": "42rem"};
   @Input() config: DataTable = new DataTable();
   @Input() loading: boolean = false;
+  @Input() readOnly = false;
+  @Input() selectable?: boolean;
+  @Input() showQuickSearch = true;
+  @Input() searchByTerm = false;
+  @Input() sortable = true;
   @Input() createDisabled: boolean = false;
   @Input() createDisabledReason: string = '';
   @ViewChild('mobileSentinel') mobileSentinel?: ElementRef<HTMLElement>;
 
   @Output() onRegister: EventEmitter<any> = new EventEmitter();
-  @Output() onRefresh: EventEmitter<RequestData> = new EventEmitter();
+  @Output() onRefresh = new EventEmitter<DataTableRequest>();
+  private appliedFilterParams: Record<string, string> = {};
+  private appliedSearchTerm = '';
   private mobileObserver?: IntersectionObserver;
   private requestingNextPage = false;
 
@@ -100,8 +111,11 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes["config"] && !changes["config"].firstChange) {
       this.quickSearch = "";
+      this.selectedRows = [];
       this.filterValues = {};
       this.appliedFilter = "";
+      this.appliedFilterParams = {};
+      this.appliedSearchTerm = '';
       this.orderField = "";
       this.orderDirection = "";
       this.sidebarVisible = false;
@@ -115,7 +129,12 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
     if (changes["loading"] && !this.loading) {
       this.requestingNextPage = false;
       if (isPlatformBrowser(this.platformId)) {
-        setTimeout(() => this.loadNextMobilePage());
+        setTimeout(() => {
+          const sentinel = this.mobileSentinel?.nativeElement;
+          if (!sentinel) return;
+          this.mobileObserver?.unobserve(sentinel);
+          this.mobileObserver?.observe(sentinel);
+        });
       }
     }
   }
@@ -130,6 +149,7 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.mobileObserver?.disconnect();
+    this.mobileObserver = undefined;
   }
 
   onRowData(row: any, header: string, col: any) {
@@ -155,12 +175,7 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   pageChange($event: PaginatorState) {
-    var data = new RequestData();
-    data.size = $event.rows;
-    data.offset = $event.page ? $event.page + 1 : 0;
-    data.filter = this.appliedFilter;
-    data.order = this.currentOrder();
-    this.onRefresh.emit(data);
+    this.emitRefresh({size: $event.rows, offset: $event.page ? $event.page + 1 : 0});
   }
 
   private loadNextMobilePage(): void {
@@ -168,14 +183,20 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
       || !window.matchMedia('(max-width: 768px)').matches
       || this.loading || this.requestingNextPage
       || this.config.values.length >= this.config.totalRecords) return;
-    const data = new RequestData();
-    data.size = this.config.size;
-    data.offset = this.config.page + 1;
-    data.filter = this.appliedFilter;
-    data.order = this.currentOrder();
-    data.append = true;
     this.requestingNextPage = true;
-    this.onRefresh.emit(data);
+    this.emitRefresh({size: this.config.size, offset: this.config.page + 1, append: true});
+  }
+
+  private emitRefresh(pagination: Partial<Pick<RequestData, 'size' | 'offset' | 'append'>> = {}): void {
+    if (!pagination.append) this.selectedRows = [];
+    this.onRefresh.emit({
+      ...new RequestData(),
+      ...pagination,
+      filter: this.appliedFilter,
+      filterParams: this.appliedFilterParams,
+      searchTerm: this.appliedSearchTerm || undefined,
+      order: this.currentOrder(),
+    });
   }
 
   onShowFilters() {
@@ -191,38 +212,54 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
     this.onRegister.emit(obj);
   }
 
-  onRefreshData() {
-    this.quickSearch = "";
+  get selectionEnabled(): boolean {
+    return this.selectable ?? !this.readOnly;
+  }
+
+  onRefreshData(clearSearch = true): void {
+    if (clearSearch) {
+      this.quickSearch = '';
+      this.appliedSearchTerm = '';
+    }
     this.filterValues = {};
     this.initializeFilterDefaults();
     this.appliedFilter = "";
+    this.appliedFilterParams = {};
     this.orderField = "";
     this.orderDirection = "";
     this.sidebarVisible = false;
-    this.clearStoredFilterState();
-    this.onRefresh.emit(new RequestData());
+    if (this.appliedSearchTerm) {
+      this.persistFilterState();
+    } else {
+      this.clearStoredFilterState();
+    }
+    this.emitRefresh();
   }
 
   onApplyFilters(): void {
     this.appliedFilter = this.buildFilter();
     this.persistFilterState();
     this.sidebarVisible = false;
-    const request = new RequestData();
-    request.filter = this.appliedFilter;
-    request.order = this.currentOrder();
-    this.onRefresh.emit(request);
+    this.emitRefresh();
+  }
+
+  updateQuickSearch(value: string): void {
+    this.quickSearch = value;
+    if (!value && this.appliedSearchTerm) this.onQuickSearch();
   }
 
   onQuickSearch(): void {
-    const value = this.sanitizeFilterValue(this.quickSearch);
-    this.filterValues = {};
-    const field = this.config.filters[0]?.field;
-    this.appliedFilter = value && field ? field + " eq " + value : "";
+    if (this.searchByTerm) {
+      this.appliedSearchTerm = this.quickSearch.trim();
+    } else {
+      const value = this.sanitizeFilterValue(this.quickSearch);
+      this.filterValues = {};
+      const field = this.config.filters[0]?.field;
+      this.appliedFilter = value && field ? field + " eq " + value : "";
+      this.appliedFilterParams = value && field ? {[field]: value} : {};
+    }
     this.persistFilterState();
-    const request = new RequestData();
-    request.filter = this.appliedFilter;
-    request.order = this.currentOrder();
-    this.onRefresh.emit(request);
+    this.emitRefresh();
   }
 
   onSort(field: string): void {
@@ -236,10 +273,7 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
       this.orderDirection = '';
     }
     this.persistFilterState();
-    const request = new RequestData();
-    request.filter = this.appliedFilter;
-    request.order = this.currentOrder();
-    this.onRefresh.emit(request);
+    this.emitRefresh();
   }
 
   sortIcon(field: string): string {
@@ -252,6 +286,7 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   private buildFilter(): string {
+    this.appliedFilterParams = {};
     return this.config.filters
       .map(filter => {
         if (filter.type === 'field-select') return '';
@@ -260,6 +295,7 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
         const field = filter.fieldSourceKey
           ? this.filterValues[filter.fieldSourceKey] || filter.field
           : filter.field;
+        this.appliedFilterParams[filter.key ?? field] = value;
         return filter.operator === "nullability"
           ? field + " " + value
           : field + " " + (filter.operator ?? "eq") + " " + value;
@@ -305,6 +341,8 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
       const state = JSON.parse(rawState) as {
         filterValues?: Record<string, any>;
         appliedFilter?: string;
+        appliedFilterParams?: Record<string, string>;
+        appliedSearchTerm?: string;
         quickSearch?: string;
         orderField?: string;
         orderDirection?: 'asc' | 'desc' | '';
@@ -316,14 +354,13 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
         if (typeof value === 'string' && value) this.filterValues[key] = new Date(`${value}T00:00:00`);
       });
       this.appliedFilter = state.appliedFilter ?? '';
+      this.appliedFilterParams = state.appliedFilterParams ?? {};
+      this.appliedSearchTerm = state.appliedSearchTerm ?? '';
       this.quickSearch = state.quickSearch ?? '';
       this.orderField = state.orderField ?? '';
       this.orderDirection = state.orderDirection ?? '';
-      if (this.appliedFilter || this.currentOrder()) {
-        const request = new RequestData();
-        request.filter = this.appliedFilter;
-        request.order = this.currentOrder();
-        queueMicrotask(() => this.onRefresh.emit(request));
+      if (this.appliedFilter || this.appliedSearchTerm || this.currentOrder()) {
+        queueMicrotask(() => this.emitRefresh());
       }
     } catch {
       sessionStorage.removeItem(this.filterStorageKey());
@@ -341,6 +378,8 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
     sessionStorage.setItem(this.filterStorageKey(), JSON.stringify({
       filterValues: serializedValues,
       appliedFilter: this.appliedFilter,
+      appliedFilterParams: this.appliedFilterParams,
+      appliedSearchTerm: this.appliedSearchTerm,
       quickSearch: this.quickSearch,
       orderField: this.orderField,
       orderDirection: this.orderDirection

@@ -1,0 +1,111 @@
+<app-loading [showLoading]="loading" />
+<section class="entity-page stock-stack">
+  <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/home/dashboard'}" [model]="[
+      {label:t.translate('stock_social'),routerLink:dashboardRoute},{label:t.translate('stock_exit')}]" />
+  </nav>
+  <header class="entity-page__header">
+    <div>
+      <h1>{{ t.translate('stock_exit') }}</h1>
+      <p>{{ t.translate('stock_exit_description') }}</p>
+    </div>
+    <div class="entity-page__actions">
+      @if (!saving) {
+        <a class="p-button p-button-outlined" [routerLink]="dashboardRoute">{{ t.translate('common_action_cancel') }}</a>
+      }
+      <p-button icon="pi pi-check" [label]="t.translate('common_action_save')" [loading]="saving"
+                [disabled]="loading || !!loadError" (onClick)="submit()" />
+    </div>
+  </header>
+
+  @if (loadError) {
+    <p class="stock-error" role="alert">{{ t.translate(loadError) }}</p>
+    <div><p-button [label]="t.translate('stock_retry')" (onClick)="load()" /></div>
+  } @else if (!loading) {
+    @if (submitError) { <p class="stock-error" role="alert">{{ t.translate(submitError) }}</p> }
+    <section class="stock-panel stock-stack">
+      <h2>{{ t.translate('entity_general_data') }}</h2>
+      <div class="stock-fields">
+        <app-dropdown [(ngModel)]="reason" [options]="reasons" optionLabel="name" optionValue="id"
+                      [disabled]="saving" [label]="t.translate('stock_exit_reason')" />
+        <app-input-date [(ngModel)]="movementDate" [disabled]="saving" [label]="t.translate('stock_movement_date')" />
+        <div class="stock-exit__beneficiary">
+          <div class="stock-exit__beneficiary-control">
+            <app-auto-complete [(ngModel)]="beneficiary" route="socialBeneficiary" optionLabel="responsibleName"
+                               defaultFilter="active eq true" [disabled]="saving"
+                               [label]="t.translate(reason === 'BENEFICIARY_DELIVERY' ? 'stock_beneficiary' : 'stock_beneficiary_optional')" />
+            @if (beneficiary) {
+              <p-button icon="pi pi-times" [text]="true" [disabled]="saving"
+                        [ariaLabel]="t.translate('stock_clear_beneficiary')" (onClick)="beneficiary = null" />
+            }
+          </div>
+          <a routerLink="/home/register/socialBeneficiaries/new" target="_blank" rel="noopener">{{ t.translate('stock_add_beneficiary') }}</a>
+        </div>
+        <app-input-text class="stock-wide" [(ngModel)]="notes" [disabled]="saving" fieldType="input-text-area"
+                        [label]="t.translate('stock_notes')" />
+      </div>
+    </section>
+
+    <section class="stock-panel stock-stack">
+      <h2>{{ t.translate('stock_exit_items') }}</h2>
+      <div #itemEditor class="stock-exit__editor stock-fields">
+        <app-auto-complete [ngModel]="item" (ngModelChange)="setItem($event)" [searchOptions]="itemOptions"
+                           optionLabel="name" [disabled]="saving" [label]="t.translate('stock_item')" />
+        <app-input-number [(ngModel)]="quantity" [disabled]="saving" [label]="t.translate('stock_quantity')" />
+        @if (batchOptions.length > 1) {
+          <app-dropdown [(ngModel)]="batchId" [options]="batchOptions" optionLabel="name" optionValue="id"
+                        [disabled]="saving" [label]="t.translate('stock_batch')" />
+        }
+        @if (item && typeof item === 'object') {
+          <span class="stock-wide stock-hint">{{ t.translate('stock_available') }} {{ available | number:'1.0-3' }}
+            {{ t.translate('stock_unit_' + item.unit) }}</span>
+        }
+        @if (lineError) { <p class="stock-wide stock-error" role="alert">{{ t.translate(lineError) }}</p> }
+        <div class="stock-wide stock-actions stock-actions--end">
+          @if (hasItemDraft) {
+            <p-button [text]="true" [disabled]="saving" [label]="t.translate('common_action_cancel')" (onClick)="clearLine()" />
+          }
+          <p-button [icon]="editingLine ? 'pi pi-check' : 'pi pi-plus'" [disabled]="saving"
+                    [label]="t.translate(editingLine ? 'stock_update_exit_item' : 'stock_add_exit_item')" (onClick)="saveLine()" />
+        </div>
+      </div>
+
+      <p-table [value]="lines" dataKey="item.id" styleClass="p-datatable-sm" [tableStyle]="{width:'100%',tableLayout:'fixed'}">
+        <ng-template #header>
+          <tr>
+            <th scope="col">{{ t.translate('stock_item') }}</th>
+            <th scope="col" class="stock-exit__quantity">{{ t.translate('stock_quantity') }}</th>
+            <th scope="col" class="stock-exit__batch-column">{{ t.translate('stock_batch') }}</th>
+            <th scope="col" class="stock-exit__actions-column">{{ t.translate('datatable_actions') }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-line>
+          <tr>
+            <td>
+              <strong>{{ line.item.name }}</strong>
+              <small class="stock-hint stock-exit__batch-mobile">{{ batchLabel(line) }}</small>
+              @if (line.item.currentQuantity - line.quantity <= line.item.minimumQuantity) {
+                <small class="stock-tag stock-warning">{{ t.translate('stock_exit_warning') }}</small>
+              }
+            </td>
+            <td>{{ line.quantity | number:'1.0-3' }} {{ t.translate('stock_unit_' + line.item.unit) }}</td>
+            <td class="stock-exit__batch-column">{{ batchLabel(line) }}</td>
+            <td>
+              <div class="stock-exit__row-actions">
+                <p-button icon="pi pi-pencil" size="small" [text]="true" [disabled]="saving || hasItemDraft"
+                          [ariaLabel]="t.translate('datatable_edit') + ' ' + line.item.name"
+                          (onClick)="editLine(line); itemEditor.scrollIntoView({block:'nearest'})" />
+                <p-button icon="pi pi-trash" size="small" severity="danger" [text]="true"
+                          [disabled]="saving || editingLine === line"
+                          [ariaLabel]="t.translate('stock_remove_exit_item') + ' ' + line.item.name" (onClick)="removeLine(line)" />
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td class="stock-hint" colspan="4">{{ t.translate('datatable_empty_title') }}</td></tr>
+        </ng-template>
+      </p-table>
+    </section>
+  }
+</section>

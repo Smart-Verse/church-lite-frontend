@@ -1,4 +1,8 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {RouterLink} from '@angular/router';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {TranslateService} from '../../shared/services/translate/translate.service';
+import {SocialStockApi} from '../social-stock/social-stock.api';
 import {FormsModule} from '@angular/forms';
 import {finalize, forkJoin} from 'rxjs';
 import {SharedCommonModule} from '../../shared/common/shared-common.module';
@@ -10,7 +14,7 @@ import {MemberFeedService} from './member-feed.service';
 
 @Component({
   selector: 'app-member-feed',
-  imports: [SharedCommonModule, FormsModule],
+  imports: [SharedCommonModule, FormsModule, RouterLink],
   providers: [ImageUploadService, ToastService],
   templateUrl: './member-feed.component.html',
   styleUrl: './member-feed.component.scss'
@@ -25,11 +29,19 @@ export class MemberFeedComponent implements OnInit {
   loading = true;
   saving = false;
   ownerId = '';
+  showSocialNeeds = false;
+  readonly stockText = inject(TranslateService);
+  private readonly stock = inject(SocialStockApi);
+  private readonly destroy = inject(DestroyRef);
 
   constructor(private api: MemberFeedService, private profile: MemberProfileService, private storage: ImageUploadService, private toast: ToastService) {
   }
 
   ngOnInit() {
+    this.stock.needs().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: data => this.showSocialNeeds = data.enabled && data.items.length > 0,
+      error: () => this.showSocialNeeds = false
+    });
     this.profile.get().subscribe({
       next: p => {
         this.ownerId = p.ownerId;

@@ -28,6 +28,22 @@ export class MenuItens {
         submenu: [],
       },
       {
+        iconClass: 'pi pi-heart',
+        tooltip: this.translate.translate('stock_social'),
+        name: this.translate.translate('stock_social'),
+        submenu: [{
+          name: this.translate.translate('stock_social'),
+          submenu: [
+            {route: 'social-stock', name: this.translate.translate('stock_dashboard')},
+            {route: 'register/socialStockItems', name: this.translate.translate('stock_items')},
+            {route: 'register/socialStockCategories', name: this.translate.translate('stock_categories')},
+            {route: 'register/socialBeneficiaries', name: this.translate.translate('stock_beneficiaries')},
+            {route: 'social-stock/movements', name: this.translate.translate('stock_movements')},
+            {route: 'social-stock/settings', name: this.translate.translate('stock_settings')},
+          ],
+        }],
+      },
+      {
         iconClass: 'pi pi-address-book',
         tooltip: this.translate.translate('registrations'),
         name: this.translate.translate('registrations'),

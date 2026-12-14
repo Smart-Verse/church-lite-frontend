@@ -9,6 +9,7 @@ import {FieldsService} from "../../../services/fields/fields.service";
 import {AutoComplete, AutoCompleteModule} from "primeng/autocomplete";
 import {CrudService} from "../../../services/crud/crud.service";
 import {RequestData} from "../../../interfaces/request-data";
+import {Observable, Subscription, map} from 'rxjs';
 import {AutoFocusModule} from "primeng/autofocus";
 
 @Component({
@@ -40,6 +41,9 @@ export class AutoCompleteComponent extends AppControlValueAccessor{
   @Input() optionLabel: string = "";
   @Input() route: string = "";
   @Input() defaultFilter: string = "";
+  @Input() searchOptions?: (query: string) => Observable<unknown[]>;
+  private searchRequest?: Subscription;
+  private clearingFromModel = false;
 
   @Output() onSelectChange: EventEmitter<void> = new EventEmitter();
 
@@ -55,20 +59,35 @@ export class AutoCompleteComponent extends AppControlValueAccessor{
   override writeValue(value: any): void {
     super.writeValue(value);
     if (value === null || value === undefined || value === '') {
-      queueMicrotask(() => this.autoComplete?.clear());
+      queueMicrotask(() => {
+        if (this.value != null) return;
+        this.clearingFromModel = true;
+        try {
+          this.autoComplete?.clear();
+        } finally {
+          this.clearingFromModel = false;
+        }
+      });
     }
   }
 
-  onFilter(value: any): void{
-    var req = this.onRequestData(value);
-    this.crudService.onGetAll(this.route, req).subscribe({
-      next: (res) => {
-        this.itens = res.contents;
-      },
-      error: (err) => {
+  updateFromView(value: unknown): void {
+    if (!this.clearingFromModel) this.onChange(value);
+  }
 
-      }
-    })
+  onFilter(value: {query: string}): void {
+    this.searchRequest?.unsubscribe();
+    const options = this.searchOptions
+      ? this.searchOptions(value.query)
+      : this.crudService.onGetAll(this.route, this.onRequestData(value)).pipe(map(response => response.contents));
+    this.searchRequest = options.subscribe({
+      next: items => this.itens = items,
+      error: () => this.itens = []
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.searchRequest?.unsubscribe();
   }
 
   onRequestData(value: any): RequestData{

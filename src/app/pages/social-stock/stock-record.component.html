@@ -1,0 +1,98 @@
+<app-loading [showLoading]="loading || saving" />
+<section class="entity-page stock-stack">
+  <nav class="entity-page__breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/home/dashboard'}" [model]="[
+      {label:t.translate('stock_social'),routerLink:'/home/social-stock'},
+      {label:t.translate(config.title),routerLink:listRoute},
+      {label:t.translate(id ? 'entity_edit' : 'entity_new')}]" />
+  </nav>
+  <header class="entity-page__header">
+    <div><h1>{{ t.translate(config.title) }}</h1><p>{{ t.translate(id ? 'entity_edit_description' : 'entity_create_description') }}</p></div>
+    <div class="entity-page__actions">
+      <a class="p-button p-button-outlined" [routerLink]="listRoute">{{ t.translate('common_action_cancel') }}</a>
+      <p-button icon="pi pi-check" [label]="t.translate('common_action_save')" [loading]="saving"
+        [disabled]="loading || loadFailed" (onClick)="save()" />
+    </div>
+  </header>
+  @if (error) { <p class="stock-error" role="alert">{{ t.translate(error) }}</p> }
+
+  @if (!loading && !loadFailed) {
+    @switch (config.kind) {
+      @case ('category') {
+        <section class="stock-panel stock-stack">
+          <h2>{{ t.translate('entity_general_data') }}</h2>
+          <div class="stock-fields">
+            <app-input-text [(ngModel)]="category.name" type="text" [maxLength]="255" [label]="t.translate('common_name')" />
+            <app-input-text class="stock-wide" [(ngModel)]="category.description" fieldType="input-text-area" [label]="t.translate('common_description')" />
+            <div class="stock-switch">
+              <p-toggleswitch inputId="stock-category-active" [(ngModel)]="category.active" />
+              <label for="stock-category-active">{{ t.translate('stock_record_active') }}</label>
+            </div>
+          </div>
+        </section>
+      }
+      @case ('item') {
+        <section class="stock-panel stock-stack">
+          <h2>{{ t.translate('entity_general_data') }}</h2>
+          <div class="stock-fields">
+            <app-input-text [(ngModel)]="item.name" type="text" [maxLength]="255" [label]="t.translate('common_name')" />
+            <app-auto-complete [(ngModel)]="item.category" route="socialStockCategory" optionLabel="name" [label]="t.translate('stock_category')" />
+            <app-dropdown [(ngModel)]="item.unit" [options]="options" optionLabel="label" optionValue="id" [label]="t.translate('stock_unit')" />
+            <div class="stock-switch">
+              <p-toggleswitch inputId="stock-item-active" [(ngModel)]="item.active" />
+              <label for="stock-item-active">{{ t.translate('stock_record_active') }}</label>
+            </div>
+          </div>
+        </section>
+        <section class="stock-panel stock-stack">
+          <h2>{{ t.translate('stock_control') }}</h2>
+          <div class="stock-fields stock-fields--pair">
+            <app-input-number [(ngModel)]="item.minimumQuantity" [label]="t.translate('stock_minimum')" />
+            <app-input-number [ngModel]="item.currentQuantity" [disabled]="true" [label]="t.translate('stock_current')" />
+            <div class="stock-switch">
+              <p-toggleswitch inputId="stock-item-tracks-expiration" [(ngModel)]="item.tracksExpiration" />
+              <label for="stock-item-tracks-expiration">{{ t.translate('stock_track_expiration') }}</label>
+            </div>
+            <app-input-text class="stock-wide" [(ngModel)]="item.notes" fieldType="input-text-area" [label]="t.translate('stock_notes')" />
+          </div>
+        </section>
+        <section class="stock-panel stock-stack">
+          <h2>{{ t.translate('stock_visibility') }}</h2>
+          <div class="stock-switch">
+            <p-toggleswitch inputId="stock-item-publish-low" [(ngModel)]="item.publishToSocialWhenLow" />
+            <label for="stock-item-publish-low">{{ t.translate('stock_item_publish_low') }}</label>
+          </div>
+        </section>
+      }
+      @case ('beneficiary') {
+        <section class="stock-panel stock-stack">
+          <h2>{{ t.translate('entity_general_data') }}</h2>
+          <div class="stock-fields">
+            @if (family.linkedPersonId) {
+              <div class="stock-wide stock-member-link">
+                <app-input-text [ngModel]="linkedMemberName" [disabled]="true" type="text"
+                  [label]="t.translate('stock_linked_member')" />
+                <p-button icon="pi pi-unlink" [outlined]="true" [label]="t.translate('stock_unlink_member')"
+                  (onClick)="unlinkMember()" />
+              </div>
+            } @else {
+              <app-auto-complete class="stock-wide" [ngModel]="memberSelection" (ngModelChange)="selectMember($event)"
+                [searchOptions]="searchMembers" optionLabel="name" [label]="t.translate('stock_select_member')" />
+            }
+            <app-input-text [(ngModel)]="family.responsibleName" type="text" [maxLength]="255" [label]="t.translate('stock_responsible')" />
+            <app-input-text [(ngModel)]="family.phone" type="tel" [maxLength]="80" [label]="t.translate('stock_phone')" />
+            <app-input-text [(ngModel)]="family.neighborhood" type="text" [maxLength]="255" [label]="t.translate('stock_neighborhood')" />
+            <app-input-text [(ngModel)]="family.address" type="text" [label]="t.translate('stock_address')" />
+            <app-input-number [(ngModel)]="family.familyMembersCount" [label]="t.translate('stock_family_count')" />
+            <app-input-text class="stock-wide" [(ngModel)]="family.notes" fieldType="input-text-area" [label]="t.translate('stock_notes')" />
+            <div class="stock-switch">
+              <p-toggleswitch inputId="stock-family-active" [(ngModel)]="family.active" />
+              <label for="stock-family-active">{{ t.translate('stock_record_active') }}</label>
+            </div>
+          </div>
+        </section>
+        @if (id) { <app-stock-history [beneficiaryId]="id" /> }
+      }
+    }
+  }
+</section>

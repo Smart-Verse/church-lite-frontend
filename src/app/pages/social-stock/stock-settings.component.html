@@ -1,0 +1,46 @@
+<app-loading [showLoading]="loading || saving" />
+<section class="entity-page stock-stack">
+  <nav class="entity-page__breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/home/dashboard'}" [model]="[
+      {label:t.translate('stock_social'),routerLink:'/home/social-stock'},{label:t.translate('stock_settings')}]" />
+  </nav>
+  <header class="entity-page__header">
+    <div><h1>{{ t.translate('stock_settings') }}</h1><p>{{ t.translate('stock_settings_description') }}</p></div>
+    <div class="entity-page__actions entity-page__actions--single">
+      <p-button icon="pi pi-check" [label]="t.translate('common_action_save')" [disabled]="!settings"
+        [loading]="saving" (onClick)="save()" />
+    </div>
+  </header>
+  @if (error) { <p class="stock-error" role="alert">{{ t.translate(error) }}</p> }
+  @if (settings; as config) {
+    <section class="stock-panel stock-stack">
+      <h2>{{ t.translate('stock_expiration_attention') }}</h2>
+      <div class="stock-fields"><app-input-number [(ngModel)]="config.expirationWarningDays"
+        [label]="t.translate('stock_warning_days')" /></div>
+    </section>
+    <section class="stock-panel stock-stack">
+      <h2>{{ t.translate('stock_member_portal') }}</h2>
+      <div class="stock-switch">
+        <p-toggleswitch inputId="stock-show-member-needs" [(ngModel)]="config.showNeedsInMemberPortal" />
+        <label for="stock-show-member-needs">{{ t.translate('stock_show_needs') }}</label>
+      </div>
+    </section>
+    <section class="stock-panel stock-stack">
+      <h2>{{ t.translate('stock_automatic_publication') }}</h2>
+      <div class="stock-switch">
+        <p-toggleswitch inputId="stock-auto-publish-feed" [(ngModel)]="config.autoPublishSocialFeed" />
+        <label for="stock-auto-publish-feed">{{ t.translate('stock_publish_automatically') }}</label>
+      </div>
+      <div class="stock-fields stock-fields--pair">
+        <app-auto-complete [(ngModel)]="author" [searchOptions]="search" optionLabel="name" [label]="t.translate('stock_author')" />
+        <app-input-number [(ngModel)]="config.autoPublishCooldownHours" [label]="t.translate('stock_publication_interval')" />
+        <app-input-text class="stock-wide" [(ngModel)]="config.autoPublishTemplate" fieldType="input-text-area"
+          [maxLength]="3000" [label]="t.translate('stock_template')" />
+      </div>
+      <div class="stock-actions">
+        @for (token of tokens; track token) { <p-button size="small" [outlined]="true" [label]="token" (onClick)="addToken(token)" /> }
+      </div>
+      <div><strong>{{ t.translate('stock_preview') }}</strong><p class="stock-preview">{{ preview }}</p></div>
+    </section>
+  }
+</section>

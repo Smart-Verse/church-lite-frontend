@@ -2,6 +2,12 @@
   <header><small>COMUNIDADE</small>
     <h1>Feed da igreja</h1>
     <p>Compartilhe momentos com as pessoas da sua igreja.</p></header>
+  @if (showSocialNeeds) {
+    <a class="stock-needs-link" routerLink="/member/social-needs">
+      <i class="pi pi-heart" aria-hidden="true"></i>{{ stockText.translate('stock_needs_title') }}
+      <i class="pi pi-arrow-right" aria-hidden="true"></i>
+    </a>
+  }
   <section class="composer"><textarea [(ngModel)]="content" maxlength="3000"
                                       placeholder="No que você está pensando?"></textarea>
     <div class="uploads">@for (key of imageKeys; track $index) {

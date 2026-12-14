@@ -7,7 +7,7 @@
 .datatable {
   display: flex;
   flex-direction: column;
-  min-height: 32rem;
+  min-height: var(--datatable-min-height, 32rem);
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--p-content-border-color);
@@ -41,6 +41,8 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+.datatable__toolbar-actions { margin-inline-start: auto; }
 
 .datatable__content {
   flex: 1 1 auto;
@@ -283,13 +285,9 @@
 }
 
 .datatable__filter-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: .75rem;
-}
-
-:host ::ng-deep .datatable__filter-actions .p-button {
-  width: 100%;
 }
 
 .datatable__filter-empty {
@@ -309,7 +307,7 @@
 
 @media (max-width: 768px) {
   .datatable {
-    min-height: 28rem;
+    min-height: var(--datatable-min-height, 28rem);
     border-right: 0;
     border-left: 0;
     border-radius: 0;
@@ -326,6 +324,7 @@
 
   .datatable__toolbar-actions {
     justify-content: flex-end;
+    margin-inline-start: 0;
   }
 
   .datatable__toolbar-actions p-button:last-child {
