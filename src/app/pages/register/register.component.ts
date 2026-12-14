@@ -153,7 +153,7 @@ export class RegisterComponent
 
   onToast(type: number, message: string): void {
     if (type === 0) {
-      this.toastService.error({summary: 'Mensagem', detail: message?.startsWith('social_stock_') ? this.translateService.translate(message) : message});
+      this.toastService.error({summary: 'Mensagem', detail: this.translateService.translate(message || 'common_message')});
     } else {
       this.toastService.success({
         summary: 'Mensagem',
@@ -186,7 +186,7 @@ export class RegisterComponent
     const financial = ['bank', 'cash', 'revenues', 'expenses', 'recurringFinancial'].includes(
       this.configuration.view,
     );
-    const others = ['positions', 'memberFunctions', 'eventsType'].includes(
+    const others = ['positions', 'memberFunctions', 'eventsType', 'ministries'].includes(
       this.configuration.view,
     );
     const social = ['socialStockCategories', 'socialStockItems', 'socialBeneficiaries'].includes(this.configuration.view);

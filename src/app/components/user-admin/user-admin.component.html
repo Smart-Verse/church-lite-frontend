@@ -63,16 +63,21 @@
             label="Senha"
             type="password"/>
         }
-        <app-auto-complete
-          [(ngModel)]="selectedMember"
-          [ngModelOptions]="{standalone: true}"
-          name="memberPortalLink"
-          class="span-12"
-          label="Vincular membro ao Portal do Membro"
-          route="person"
-          defaultFilter="type eq 0"
-          optionLabel="name"
-          type="text"/>
+        <div class="member-portal-link">
+          <app-auto-complete
+            [(ngModel)]="selectedMember"
+            [ngModelOptions]="{standalone: true}"
+            name="memberPortalLink"
+            label="Vincular membro ao Portal do Membro"
+            route="person"
+            defaultFilter="type eq 0"
+            optionLabel="name"
+            type="text"/>
+          <p class="member-portal-link__hint">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            {{ translateService.translate('member_portal_link_identity_hint') }}
+          </p>
+        </div>
       </div>
     </section>
   </main>

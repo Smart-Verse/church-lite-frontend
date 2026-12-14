@@ -1,0 +1,13 @@
+@for (attachment of attachments(); track attachment.id) {
+  <div class="attachment" [class.attachment--picker]="!attachment.key" [attr.aria-busy]="attachment.pending">
+    <app-image-upload #upload [ownerId]="ownerId()" [cropAspectRatio]="1"
+      [tokenImageUrl]="attachment.key" [disabled]="disabled() || attachment.pending"
+      (eventLoading)="togglePending(attachment.id)" (eventImageToken)="setKey(attachment.id, $event)" />
+    @if (attachment.key) {
+      <p-button class="attachment__remove" type="button" icon="pi pi-times" size="small" [rounded]="true"
+                [ariaLabel]="t.translate('community_remove_photo')" [disabled]="disabled() || attachment.pending"
+                (onClick)="upload.onDeleteImage()" />
+    }
+    @if (attachment.pending) { <i class="pi pi-spin pi-spinner attachment__progress" aria-hidden="true"></i> }
+  </div>
+}

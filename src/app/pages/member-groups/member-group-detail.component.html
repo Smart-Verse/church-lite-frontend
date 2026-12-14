@@ -3,10 +3,62 @@
   @else if (error || !group) { <section class="state state--error"><i class="pi pi-exclamation-circle"></i><strong>{{ error || 'Grupo não encontrado.' }}</strong><a routerLink="/member/groups">Voltar para grupos</a></section> }
   @else {
     <a class="back" routerLink="/member/groups"><i class="pi pi-arrow-left"></i> Grupos da comunidade</a>
-    <header class="group-detail-heading"><div><small>{{ group.visibility === 'PRIVATE' ? 'GRUPO PRIVADO' : 'GRUPO PÚBLICO' }}</small><h1>{{ group.name }}</h1><p>{{ group.description || 'Grupo da comunidade' }}</p></div><p-button label="Editar grupo" icon="pi pi-pencil" [outlined]="true" (onClick)="editing = !editing"/></header>
-    @if (editing) {
+    <header class="group-detail-heading"><div><small>{{ group.visibility === 'PRIVATE' ? 'GRUPO PRIVADO' : 'GRUPO PÚBLICO' }}</small><h1>{{ group.name }}</h1><p>{{ group.description || 'Grupo da comunidade' }}</p></div>@if (canEdit) {
+      <p-button label="Editar grupo" icon="pi pi-pencil" [outlined]="true" (onClick)="editing = !editing" />
+    }</header>
+    @if (editing && canEdit) {
       <section class="edit-card"><div class="group-image"><app-image-upload [ownerId]="group.id" [cropAspectRatio]="1" [cropResizeWidth]="720" [imageUrl]="groupImageUrl" [tokenImageUrl]="group.image || ''" (eventLoading)="toggleUpload()" (eventImageToken)="imageChanged($event)"/></div><form (ngSubmit)="save()"><label><span>Nome</span><input pInputText name="name" maxlength="160" [(ngModel)]="group.name"/></label><label><span>Descrição</span><textarea name="description" rows="3" maxlength="2000" [(ngModel)]="group.description"></textarea></label><label><span>Visibilidade</span><select name="visibility" [(ngModel)]="group.visibility"><option value="PUBLIC">Público</option><option value="PRIVATE">Privado</option></select></label><div class="actions"><p-button type="submit" label="Salvar" icon="pi pi-check" [loading]="saving"/></div></form></section>
     }
-    <div class="group-layout"><section class="group-feed"><article class="publish-card"><textarea rows="3" name="content" [(ngModel)]="content" placeholder="Compartilhe algo com este grupo..."></textarea><div><p-button label="Publicar" icon="pi pi-send" [loading]="saving" [disabled]="!content.trim()" (onClick)="publish()"/></div></article>@if (!posts.length) { <section class="state"><i class="pi pi-comments"></i><span>Nenhuma publicação neste grupo ainda.</span></section> } @else { @for (post of posts; track post.id) { <article class="post-card"><div class="post-author"><strong>{{ post.author.name }}</strong><small>{{ post.createdAt | date:'dd/MM/yyyy HH:mm' }}</small></div><p>{{ post.content }}</p></article> } }</section><aside class="members-card"><header><h2>Membros</h2><span>{{ members.length }}</span></header>@for (member of members; track member.memberId) { <div class="member-row"><span class="avatar"><img *ngIf="member.image" [src]="member.image"/><i *ngIf="!member.image" class="pi pi-user"></i></span><div><strong>{{ member.displayName }}</strong><small>{{ member.role }}</small></div></div> }</aside></div>
+    @if (isMember) {
+      <div class="group-layout">
+        <section class="group-feed">
+          @if (ownerId) {
+            <article class="publish-card">
+              <fieldset [disabled]="publishing">
+                <app-input-text name="content" inputId="group-post-content" fieldType="input-text-area"
+                                [label]="t.translate('community_group_post_prompt')" [maxLength]="contentLimit"
+                                [(ngModel)]="content" />
+              </fieldset>
+              <footer class="publish-card__actions">
+                <app-post-attachments [ownerId]="ownerId" [disabled]="publishing" />
+                <p-button type="button" icon="pi pi-send" [label]="t.translate('community_publish')"
+                          [loading]="publishing" [disabled]="!canPublish" (onClick)="publish()" />
+              </footer>
+            </article>
+          } @else {
+            <p role="status">{{ t.translate('community_profile_error') }}</p>
+          }
+          @for (post of posts; track post.id) {
+            <article class="post-card">
+              <div class="post-author">
+                <strong>{{ post.author.name }}</strong>
+                <time [attr.datetime]="post.createdAt">{{ post.createdAt | date:'dd/MM/yyyy HH:mm' }}</time>
+              </div>
+              @if (post.content) { <p>{{ post.content }}</p> }
+              @if (post.images.length) { <app-post-gallery [images]="post.images" /> }
+            </article>
+          } @empty {
+            <section class="state"><i class="pi pi-comments" aria-hidden="true"></i><span>Nenhuma publicação neste grupo ainda.</span></section>
+          }
+        </section>
+        <aside class="members-card">
+          <header><h2>Membros</h2><span>{{ members.length }}</span></header>
+          @for (member of members; track member.memberId) {
+            <div class="member-row">
+              <span class="avatar"><img *ngIf="member.image" [src]="member.image" alt="" /><i *ngIf="!member.image" class="pi pi-user" aria-hidden="true"></i></span>
+              <div><strong>{{ member.displayName }}</strong><small>{{ member.role }}</small></div>
+            </div>
+          }
+        </aside>
+      </div>
+    } @else {
+      <section class="state" role="status">
+        @if (group.membership?.status === 'PENDING') {
+          <i class="pi pi-clock" aria-hidden="true"></i><span>{{ t.translate('community_group_pending') }}</span>
+        } @else {
+          <i class="pi pi-users" aria-hidden="true"></i><span>{{ t.translate('community_group_join_prompt') }}</span>
+        }
+      </section>
+    }
   }
 </main>

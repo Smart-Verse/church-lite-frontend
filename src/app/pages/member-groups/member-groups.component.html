@@ -28,7 +28,21 @@
         <article class="group-card">
           <div class="group-icon"><i class="pi pi-users"></i></div>
           <a class="group-card__body" [routerLink]="['/member/groups', group.id]"><h2>{{ group.name }}</h2><p>{{ group.description || 'Grupo da comunidade' }}</p><small><i [class]="group.visibility === 'PRIVATE' ? 'pi pi-lock' : 'pi pi-globe'"></i> {{ group.visibility === 'PRIVATE' ? 'Privado' : 'Público' }}</small></a>
-          <div class="group-card__actions"><a class="open-group" [routerLink]="['/member/groups', group.id]">Abrir grupo <i class="pi pi-arrow-right"></i></a><p-button label="Entrar" [outlined]="true" size="small" (onClick)="join(group)"/></div>
+          <div class="group-card__actions">
+            <a class="open-group" [routerLink]="['/member/groups', group.id]">Abrir grupo <i class="pi pi-arrow-right"></i></a>
+            @switch (group.membership?.status) {
+              @case ('ACTIVE') {
+                <span class="group-card__status" role="status"><i class="pi pi-check" aria-hidden="true"></i>{{ t.translate('community_group_member') }}</span>
+              }
+              @case ('PENDING') {
+                <span class="group-card__status" role="status"><i class="pi pi-clock" aria-hidden="true"></i>{{ t.translate('community_group_pending') }}</span>
+              }
+              @default {
+                <p-button [label]="t.translate('community_group_join')" [outlined]="true" size="small"
+                          [loading]="joining.has(group.id)" (onClick)="join(group)" />
+              }
+            }
+          </div>
         </article>
       }
     </section>

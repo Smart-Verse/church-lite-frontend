@@ -1,0 +1,20 @@
+:host { display: block; }
+
+.post__gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .28rem;
+  margin: 0;
+  overflow: hidden;
+  border-radius: .8rem;
+  background: var(--p-form-field-background);
+
+  a { display: block; min-width: 0; }
+  a:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: -2px; }
+  img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+}
+
+.post__gallery--single {
+  grid-template-columns: minmax(0, 1fr);
+  img { aspect-ratio: auto; max-height: 30rem; object-fit: contain; }
+}

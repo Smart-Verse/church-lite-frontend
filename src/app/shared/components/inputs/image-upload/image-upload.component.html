@@ -3,6 +3,7 @@
     type="button"
     class="image-upload__preview"
     (click)="onFileInput(fileInput)"
+    [disabled]="disabled"
     aria-label="Selecionar foto">
     @if (imageUrl) {
       <img [src]="imageUrl" alt="Foto selecionada">
@@ -33,6 +34,7 @@
       pRipple
       class="p-button-outlined image-upload__select"
       icon="pi pi-upload"
+      [disabled]="disabled"
       [label]="imageUrl ? 'Substituir' : 'Selecionar'"
       (click)="onFileInput(fileInput)">
     </button>
@@ -43,6 +45,7 @@
         pRipple
         class="p-button-outlined p-button-danger image-upload__delete"
         icon="pi pi-trash"
+        [disabled]="disabled"
         aria-label="Remover foto"
         (click)="onDeleteImage()">
       </button>

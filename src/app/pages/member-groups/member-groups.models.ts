@@ -8,6 +8,13 @@ export interface CommunityGroup {
   active: boolean;
   createdAt: string;
   updatedAt: string;
+  membership?: CommunityGroupMembership;
+}
+
+export interface CommunityGroupMembership {
+  groupId: string;
+  status: 'ACTIVE' | 'PENDING' | 'REJECTED';
+  role: 'MEMBER' | 'MODERATOR' | 'ADMIN';
 }
 
 export interface CommunityGroupMember {
@@ -15,7 +22,7 @@ export interface CommunityGroupMember {
   memberId?: string;
   groupId: string;
   profileId: string;
-  role: 'MEMBER' | 'MODERATOR' | 'ADMIN';
+  role: CommunityGroupMembership['role'];
   active: boolean;
   joinedAt: string;
   displayName?: string;

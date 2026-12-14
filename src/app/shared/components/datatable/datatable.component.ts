@@ -167,6 +167,9 @@ export class DatatableComponent implements OnChanges, AfterViewInit, OnDestroy {
         case "DATE":
           value = this.datePipe.transform(value, 'dd/MM/yyyy')!;
           break;
+        case "ACTIVE_STATUS":
+          value = this.translateService.translate(value ? 'status_active' : 'status_inactive');
+          break;
         default:
           break;
       }

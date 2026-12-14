@@ -160,6 +160,7 @@ export class UserAdminComponent extends BaseComponent implements OnInit {
 
   private failSave(error: any, fallback: string): void {
     this.isSaving = this.showLoading = false;
-    this.toast.error({summary: 'Usuários', detail: error?.error?.message ?? fallback});
+    const message = error?.error?.message;
+    this.toast.error({summary: 'Usuários', detail: message ? this.translateService.translate(message) : fallback});
   }
 }

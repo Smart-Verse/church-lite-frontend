@@ -1,93 +1,218 @@
-<main class="feed">
-  <header><small>COMUNIDADE</small>
-    <h1>Feed da igreja</h1>
-    <p>Compartilhe momentos com as pessoas da sua igreja.</p></header>
-  @if (showSocialNeeds) {
-    <a class="stock-needs-link" routerLink="/member/social-needs">
-      <i class="pi pi-heart" aria-hidden="true"></i>{{ stockText.translate('stock_needs_title') }}
+<p-confirmDialog />
+
+<section class="community" aria-labelledby="community-title">
+  <header class="community-heading">
+    <div>
+      <h1 id="community-title">{{ t.translate('community_title') }}</h1>
+      <p>{{ t.translate('community_description') }}</p>
+    </div>
+    <a class="community-heading__groups" routerLink="/member/groups">
+      <i class="pi pi-users" aria-hidden="true"></i><span>{{ t.translate('community_groups') }}</span>
       <i class="pi pi-arrow-right" aria-hidden="true"></i>
     </a>
-  }
-  <section class="composer"><textarea [(ngModel)]="content" maxlength="3000"
-                                      placeholder="No que você está pensando?"></textarea>
-    <div class="uploads">@for (key of imageKeys; track $index) {
-      <app-image-upload [ownerId]="ownerId" [cropAspectRatio]="1" [tokenImageUrl]="key"
-                        (eventImageToken)="imageChanged($index,$event)"/>
-    }</div>
-    <footer><span>{{ content.length }}/3000 · {{ imageCount() }}/10 imagens</span>
-      <p-button label="Publicar" icon="pi pi-send" [loading]="saving" [disabled]="!content.trim()&&!imageCount()"
-                (onClick)="publish()"/>
-    </footer>
-  </section>@if (loading) {
-  <div class="state"><i class="pi pi-spin pi-spinner"></i></div>
-}
-  @for (post of posts; track post.id) {
-    <article class="post" [class.hidden]="post.hidden">
-      <header><span class="avatar">@if (post.author.avatarUrl) {
-        <img [src]="post.author.avatarUrl"/>
-      } @else {
-        <i class="pi pi-user"></i>
-      }</span>
-        <div>
-          <strong>{{ post.author.name }}</strong><small>{{ post.createdAt|date:'dd/MM/yyyy HH:mm' }} @if (post.hidden) {
-          · OCULTO
-        }</small></div>@if (post.mine) {
-          <span class="post-actions"><button (click)="visibility(post)"><i
-            [class]="post.hidden?'pi pi-eye':'pi pi-eye-slash'"></i></button><button (click)="remove(post)"><i
-            class="pi pi-trash"></i></button></span>
-        }</header>@if (post.content) {
-      <p class="content">{{ post.content }}</p>
-    }
-      @if (post.imageUrls?.length) {
-        <div class="gallery" [class.single]="post.imageUrls!.length===1">@for (url of post.imageUrls; track url) {
-          <img [src]="url"/>
-        }</div>
+  </header>
+
+  <div class="community-layout">
+    <div class="community-flow">
+      @if (member) {
+        <section class="composer community-card" aria-labelledby="composer-label">
+          <div class="composer__entry">
+            <span class="community-avatar" aria-hidden="true">
+              <ng-container *ngTemplateOutlet="avatar; context: {name:member.displayName,url:memberAvatarUrl}" />
+            </span>
+            <div class="composer__input">
+              <label id="composer-label" for="community-content">{{ t.translate('community_new_post') }}</label>
+              <textarea id="community-content" name="content" [(ngModel)]="content" [maxlength]="contentLimit"
+                        [disabled]="saving" rows="2" [placeholder]="t.translate('community_post_placeholder')"></textarea>
+            </div>
+          </div>
+
+          <footer class="composer__footer">
+            <app-post-attachments [ownerId]="member.ownerId" [disabled]="saving" />
+            <div class="composer__publish">
+              @if (content.length || imageCount) {
+                <small class="composer__limits">
+                  @if (content.length) { {{ content.length }}/{{ contentLimit }} }
+                  @if (content.length && imageCount) { · }
+                  @if (imageCount) { {{ imageCount }}/{{ attachments()?.limit }} {{ t.translate('community_photos') }} }
+                </small>
+              }
+              <p-button type="button" icon="pi pi-send" [label]="t.translate('community_publish')"
+                        [loading]="saving" [disabled]="!canPublish" (onClick)="publish()" />
+            </div>
+          </footer>
+        </section>
       }
-      <div class="engagement">
-        <button [class.liked]="post.liked" (click)="like(post)"><i
-          [class]="post.liked?'pi pi-heart-fill':'pi pi-heart'"></i><b>{{ post.likes }}</b></button>
-        <span><i class="pi pi-comments"></i><b>{{ post.comments.length }}</b></span></div>
-      <div class="comment-list">@for (c of post.comments; track c.id) {
-        <div class="comment-thread">
-          <div class="comment"><span class="avatar small">@if (c.author.avatarUrl) {
-            <img [src]="c.author.avatarUrl"/>
-          } @else {
-            <i class="pi pi-user"></i>
-          }</span>
-            <div class="comment-body"><strong>{{ c.author.name }}</strong>
-              <p>{{ c.content }}</p><span class="comment-meta"><button [class.liked]="c.liked"
-                                                                       (click)="commentLike(post,c)"><i
-                [class]="c.liked?'pi pi-heart-fill':'pi pi-heart'"></i><b>{{ c.likes }}</b></button><button
-                (click)="startReply(c)">Responder</button></span></div>@if (c.mine) {
-              <button class="comment-delete" (click)="removeComment(post,c.id)"><i class="pi pi-times"></i></button>
-            }</div>@if (replyingTo === c.id) {
-          <div class="reply-form"><input pInputText [(ngModel)]="replies[c.id]"
-                                         placeholder="Responder a {{c.author.name}}..." (keyup.enter)="reply(post,c)"/>
-            <button (click)="reply(post,c)"><i class="pi pi-send"></i></button>
+
+      @if (needs.length) {
+        <div class="community-flow__needs"><ng-container *ngTemplateOutlet="needsCard" /></div>
+      }
+
+      <section class="timeline" aria-labelledby="community-posts" [attr.aria-busy]="loading">
+        <header class="timeline__heading">
+          <h2 id="community-posts">{{ t.translate('community_posts') }}</h2>
+          <p-button type="button" icon="pi pi-refresh" [text]="true" [rounded]="true" [disabled]="loading"
+                    [ariaLabel]="t.translate('datatable_refresh')" (onClick)="load()" />
+        </header>
+        @if (loading && !posts.length) {
+          <div class="community-card timeline-state" role="status">
+            <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>{{ t.translate('community_loading') }}
           </div>
         }
-          @for (r of c.replies; track r.id) {
-            <div class="comment reply"><span class="avatar small">@if (r.author.avatarUrl) {
-              <img [src]="r.author.avatarUrl"/>
-            } @else {
-              <i class="pi pi-user"></i>
-            }</span>
-              <div class="comment-body"><strong>{{ r.author.name }}</strong>
-                <p>{{ r.content }}</p><span class="comment-meta"><button [class.liked]="r.liked"
-                                                                         (click)="commentLike(post,r)"><i
-                  [class]="r.liked?'pi pi-heart-fill':'pi pi-heart'"></i><b>{{ r.likes }}</b></button></span>
-              </div>@if (r.mine) {
-                <button class="comment-delete" (click)="removeComment(post,r.id)"><i class="pi pi-times"></i></button>
-              }</div>
-          }</div>
-      }</div>
-      <div class="comment-form"><input pInputText [(ngModel)]="comments[post.id]" placeholder="Escreva um comentário..."
-                                       (keyup.enter)="comment(post)"/>
-        <button (click)="comment(post)"><i class="pi pi-send"></i></button>
-      </div>
-    </article>
-  } @empty {
-    @if (!loading) {
-      <div class="state">Ainda não existem publicações. Seja o primeiro!</div>
+        @if (loadError) {
+          <div class="community-card timeline-state" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i><p>{{ t.translate(loadError) }}</p>
+            <p-button type="button" [outlined]="true" [label]="t.translate('stock_retry')" (onClick)="load()" />
+          </div>
+        }
+
+        @for (post of posts; track post.id) {
+          <article class="community-card post">
+            <header class="post__header">
+              <span class="community-avatar" aria-hidden="true">
+                <ng-container *ngTemplateOutlet="avatar; context: {name:post.author.name,url:post.author.avatarUrl}" />
+              </span>
+              <div class="post__identity">
+                <strong>{{ post.author.name }}</strong>
+                <div class="post__details">
+                  <time [attr.datetime]="post.createdAt">{{ post.createdAt | date:'dd/MM/yyyy · HH:mm' }}</time>
+                  @if (post.groupId) {
+                    <a [routerLink]="['/member/groups',post.groupId]">{{ post.groupName || t.translate('community_view_group') }}</a>
+                  }
+                  @if (post.hidden) {
+                    <span class="post__hidden"><i class="pi pi-eye-slash" aria-hidden="true"></i>{{ t.translate('community_hidden') }}</span>
+                  }
+                </div>
+              </div>
+              @if (post.mine) {
+                <div class="post__actions">
+                  <p-button type="button" [icon]="post.hidden ? 'pi pi-eye' : 'pi pi-eye-slash'" [text]="true" [rounded]="true"
+                            [ariaLabel]="t.translate(post.hidden ? 'community_show_post' : 'community_hide_post')"
+                            [disabled]="pendingPosts.has(post.id)" (onClick)="visibility(post)" />
+                  <p-button type="button" icon="pi pi-trash" [text]="true" [rounded]="true"
+                            [ariaLabel]="t.translate('community_delete_post')" [disabled]="pendingPosts.has(post.id)" (onClick)="remove(post)" />
+                </div>
+              }
+            </header>
+            @if (post.content) { <p class="post__content">{{ post.content }}</p> }
+            @if (post.images.length) { <app-post-gallery [images]="post.images" /> }
+            <div class="post__engagement">
+              <button type="button" class="engagement-button" [attr.aria-pressed]="post.liked"
+                      [attr.aria-label]="t.translate(post.liked ? 'community_remove_like' : 'community_like')"
+                      [disabled]="pendingPosts.has(post.id)" (click)="like(post)">
+                <i [class]="post.liked ? 'pi pi-heart-fill' : 'pi pi-heart'" aria-hidden="true"></i>
+                <span>{{ post.likes }} {{ t.translate('community_likes') }}</span>
+              </button>
+              <button type="button" class="engagement-button" [attr.aria-expanded]="openComments.has(post.id)"
+                      [attr.aria-controls]="'discussion-' + post.id" (click)="toggleComments(post)">
+                <i class="pi pi-comments" aria-hidden="true"></i><span>{{ commentCount(post.comments) }} {{ t.translate('community_comments') }}</span>
+              </button>
+            </div>
+
+            @if (openComments.has(post.id)) {
+              <section class="discussion" [id]="'discussion-' + post.id" [attr.aria-label]="t.translate('community_comments')">
+                @if (post.comments.length) {
+                  <ng-container *ngTemplateOutlet="thread; context: {entries:post.comments, post:post}" />
+                }
+                <form class="discussion-form" (ngSubmit)="comment(post)">
+                  <input pInputText type="text" name="comment" [(ngModel)]="comments[post.id]" [maxlength]="commentLimit"
+                         [attr.aria-label]="t.translate('community_comment_placeholder')" [placeholder]="t.translate('community_comment_placeholder')" />
+                  <p-button type="submit" icon="pi pi-send" [ariaLabel]="t.translate('community_send_comment')"
+                            [disabled]="pendingPosts.has(post.id) || !comments[post.id]?.trim()" />
+                </form>
+              </section>
+            }
+          </article>
+        } @empty {
+          @if (!loading && !loadError) {
+            <div class="community-card timeline-state">
+              <i class="pi pi-comments" aria-hidden="true"></i>
+              <strong>{{ t.translate('community_empty') }}</strong>
+              <p>{{ t.translate('community_empty_hint') }}</p>
+            </div>
+          }
+        }
+      </section>
+    </div>
+
+    <aside class="community-rail">
+      @if (member; as profile) {
+        <section class="community-card profile-card">
+          <span class="community-avatar profile-card__avatar" aria-hidden="true">
+            <ng-container *ngTemplateOutlet="avatar; context: {name:profile.displayName,url:memberAvatarUrl}" />
+          </span>
+          <strong>{{ profile.displayName }}</strong>
+          @if (profile.username) { <small>&#64;{{ profile.username }}</small> }
+          <a routerLink="/member/profile">{{ t.translate('stock_member_profile') }}<i class="pi pi-arrow-up-right" aria-hidden="true"></i></a>
+        </section>
+      }
+      @if (needs.length) { <ng-container *ngTemplateOutlet="needsCard" /> }
+    </aside>
+  </div>
+</section>
+
+<ng-template #avatar let-name="name" let-url="url">
+  @if (url) { <img [src]="url" alt="" loading="lazy" /> }
+  @else { {{ initials(name) }} }
+</ng-template>
+
+<ng-template #needsCard>
+  <a class="community-card needs-card" routerLink="/member/social-needs">
+    <div class="needs-card__heading">
+      <span class="needs-card__icon"><i class="pi pi-heart" aria-hidden="true"></i></span>
+      <h2>{{ t.translate('stock_needs_title') }}</h2>
+    </div>
+    <ul>
+      @for (item of needs.slice(0, 3); track item.id) {
+        <li><span>{{ item.name }}</span><span>{{ item.missingQuantity | number:'1.0-3' }} {{ t.translate('stock_unit_' + item.unit) }}</span></li>
+      }
+    </ul>
+    <span class="needs-card__footer">
+      <span>{{ t.translate('community_view_needs') }}</span><i class="pi pi-arrow-right" aria-hidden="true"></i>
+    </span>
+  </a>
+</ng-template>
+
+<ng-template #thread let-entries="entries" let-post="post">
+  <ul class="comment-thread">
+    @for (entry of entries; track entry.id) {
+      <li class="comment-entry">
+        <span class="community-avatar community-avatar--small" aria-hidden="true">
+          <ng-container *ngTemplateOutlet="avatar; context: {name:entry.author.name,url:entry.author.avatarUrl}" />
+        </span>
+        <div class="comment-entry__body">
+          <div class="comment-bubble">
+            <strong>{{ entry.author.name }}</strong>
+            <p>{{ entry.content }}</p>
+          </div>
+          <div class="comment-entry__actions">
+            <button type="button" class="engagement-button" [attr.aria-pressed]="entry.liked"
+                    [attr.aria-label]="t.translate(entry.liked ? 'community_remove_comment_like' : 'community_comment_like')"
+                    [disabled]="pendingPosts.has(post.id)" (click)="commentLike(post, entry)">
+              <i [class]="entry.liked ? 'pi pi-heart-fill' : 'pi pi-heart'" aria-hidden="true"></i>{{ entry.likes }}
+            </button>
+            <button type="button" class="engagement-button" [attr.aria-expanded]="replyingTo === entry.id"
+                    (click)="startReply(entry)">{{ t.translate('community_reply') }}</button>
+            @if (entry.mine) {
+              <button type="button" class="engagement-button" [disabled]="pendingPosts.has(post.id)"
+                      [attr.aria-label]="t.translate('community_delete_comment')" (click)="removeComment(post, entry.id)">
+                <i class="pi pi-trash" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
+          @if (replyingTo === entry.id) {
+            <form class="discussion-form discussion-form--reply" (ngSubmit)="reply(post,entry)">
+              <input pInputText type="text" name="reply" [(ngModel)]="replies[entry.id]" [maxlength]="commentLimit"
+                     [attr.aria-label]="t.translate('community_reply_placeholder')" [placeholder]="t.translate('community_reply_placeholder')" />
+              <p-button type="submit" icon="pi pi-send" [ariaLabel]="t.translate('community_send_reply')"
+                        [disabled]="pendingPosts.has(post.id) || !replies[entry.id]?.trim()" />
+            </form>
+          }
+          @if (entry.replies?.length) {
+            <ng-container *ngTemplateOutlet="thread; context: {entries:entry.replies,post:post}" />
+          }
+        </div>
+      </li>
     }
-  }</main>
+  </ul>
+</ng-template>

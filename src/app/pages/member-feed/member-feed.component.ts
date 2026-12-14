@@ -1,155 +1,227 @@
-import {Component, DestroyRef, inject, OnInit} from '@angular/core';
-import {RouterLink} from '@angular/router';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {TranslateService} from '../../shared/services/translate/translate.service';
-import {SocialStockApi} from '../social-stock/social-stock.api';
-import {FormsModule} from '@angular/forms';
-import {finalize, forkJoin} from 'rxjs';
-import {SharedCommonModule} from '../../shared/common/shared-common.module';
-import {ImageUploadService} from '../../shared/components/inputs/image-upload/image-upload.service';
-import {ToastService} from '../../shared/services/toast/toast.service';
-import {MemberProfileService} from '../member-profile/member-profile.service';
-import {FeedComment, FeedPost} from './member-feed.models';
-import {MemberFeedService} from './member-feed.service';
+import { Component, DestroyRef, inject, OnInit, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { catchError, finalize, map, Observable, of } from 'rxjs';
+import { SharedCommonModule } from '../../shared/common/shared-common.module';
+import { ImageUploadService } from '../../shared/components/inputs/image-upload/image-upload.service';
+import { PostAttachmentsComponent } from '../../shared/components/post-attachments/post-attachments.component';
+import { PostGalleryComponent } from '../../shared/components/post-gallery/post-gallery.component';
+import { ToastService } from '../../shared/services/toast/toast.service';
+import { TranslateService } from '../../shared/services/translate/translate.service';
+import { SocialProfile } from '../member-profile/member-profile.models';
+import { MemberProfileService } from '../member-profile/member-profile.service';
+import { SocialStockApi, StockNeed } from '../social-stock/social-stock.api';
+import { FeedAuthor, FeedComment, FeedPost } from './member-feed.models';
+import { MemberFeedService } from './member-feed.service';
 
 @Component({
   selector: 'app-member-feed',
-  imports: [SharedCommonModule, FormsModule, RouterLink],
-  providers: [ImageUploadService, ToastService],
+  imports: [SharedCommonModule, RouterLink, ConfirmDialogModule, PostAttachmentsComponent, PostGalleryComponent],
+  providers: [ImageUploadService, ToastService, ConfirmationService],
   templateUrl: './member-feed.component.html',
   styleUrl: './member-feed.component.scss'
 })
 export class MemberFeedComponent implements OnInit {
+  readonly t = inject(TranslateService);
+  readonly contentLimit = 3000;
+  readonly commentLimit = 1000;
+  readonly attachments = viewChild(PostAttachmentsComponent);
+  readonly openComments = new Set<string>();
+  readonly pendingPosts = new Set<string>();
+  private readonly api = inject(MemberFeedService);
+  private readonly profile = inject(MemberProfileService);
+  private readonly storage = inject(ImageUploadService);
+  private readonly toast = inject(ToastService);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly stock = inject(SocialStockApi);
+  private readonly destroy = inject(DestroyRef);
+
   posts: FeedPost[] = [];
+  member?: SocialProfile;
+  memberAvatarUrl: string | null = null;
+  needs: StockNeed[] = [];
   content = '';
-  imageKeys: string[] = [''];
   comments: Record<string, string> = {};
   replies: Record<string, string> = {};
   replyingTo: string | null = null;
   loading = true;
   saving = false;
-  ownerId = '';
-  showSocialNeeds = false;
-  readonly stockText = inject(TranslateService);
-  private readonly stock = inject(SocialStockApi);
-  private readonly destroy = inject(DestroyRef);
+  loadError = '';
 
-  constructor(private api: MemberFeedService, private profile: MemberProfileService, private storage: ImageUploadService, private toast: ToastService) {
-  }
-
-  ngOnInit() {
+  ngOnInit(): void {
     this.stock.needs().pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: data => this.showSocialNeeds = data.enabled && data.items.length > 0,
-      error: () => this.showSocialNeeds = false
+      next: data => this.needs = data.enabled ? data.items : [],
+      error: () => this.needs = []
     });
-    this.profile.get().subscribe({
-      next: p => {
-        this.ownerId = p.ownerId;
-        this.load()
-      }, error: () => {
-        this.loading = false;
-        this.toast.error({summary: 'Feed', detail: 'Não foi possível identificar seu perfil.'})
-      }
-    })
+    this.load();
   }
 
-  imageCount() {
-    return this.imageKeys.filter(Boolean).length
+  get imageCount(): number {
+    return this.attachments()?.keys().length ?? 0;
   }
 
-  load() {
+  get canPublish(): boolean {
+    return !!this.member && !this.saving && !this.attachments()?.pending() && !!(this.content.trim() || this.imageCount);
+  }
+
+  load(): void {
     this.loading = true;
-    this.api.list().pipe(finalize(() => this.loading = false)).subscribe({
-      next: p => {
-        this.posts = p;
-        this.hydrate()
-      }, error: () => this.toast.error({summary: 'Feed', detail: 'Não foi possível carregar o feed.'})
-    })
+    this.loadError = '';
+    if (this.member) {
+      this.loadPosts();
+      return;
+    }
+    this.profile.get().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: member => {
+        this.member = member;
+        if (member.profileImage) {
+          this.signedImage(member.profileImage).pipe(takeUntilDestroyed(this.destroy)).subscribe(url => this.memberAvatarUrl = url);
+        }
+        this.loadPosts();
+      },
+      error: () => {
+        this.loading = false;
+        this.loadError = 'community_profile_error';
+      }
+    });
   }
 
-  imageChanged(i: number, key: string) {
-    this.imageKeys[i] = key;
-    if (key && this.imageKeys.length < 10 && !this.imageKeys.includes('')) this.imageKeys.push('')
+  initials(name: string): string {
+    return name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0] ?? '').join('').toLocaleUpperCase();
   }
 
-  publish() {
-    const images = this.imageKeys.filter(Boolean);
-    if (!this.content.trim() && !images.length) return;
+  publish(): void {
+    if (!this.canPublish) return;
+    const images = this.attachments()?.keys() ?? [];
     this.saving = true;
-    this.api.create(this.content, images).pipe(finalize(() => this.saving = false)).subscribe({
-      next: p => {
-        this.content = '';
-        this.imageKeys = [''];
-        this.posts.unshift(p);
-        this.hydrate()
-      }, error: () => this.toast.error({summary: 'Feed', detail: 'Não foi possível publicar.'})
-    })
+    this.api.create(this.content.trim(), images)
+      .pipe(takeUntilDestroyed(this.destroy), finalize(() => this.saving = false)).subscribe({
+        next: post => {
+          this.content = '';
+          this.attachments()?.reset();
+          this.posts = [post, ...this.posts];
+          this.hydratePost(post);
+        },
+        error: () => this.showError('community_publish_error')
+      });
   }
 
-  like(p: FeedPost) {
-    this.api.like(p.id).subscribe(x => Object.assign(p, x))
+  commentCount(comments: FeedComment[]): number {
+    return comments.reduce((count, comment) => count + 1 + this.commentCount(comment.replies ?? []), 0);
   }
 
-  comment(p: FeedPost) {
-    const value = (this.comments[p.id] || '').trim();
+  toggleComments(post: FeedPost): void {
+    if (this.openComments.has(post.id)) this.openComments.delete(post.id);
+    else this.openComments.add(post.id);
+  }
+
+  like(post: FeedPost): void {
+    this.updatePost(post, this.api.like(post.id));
+  }
+
+  comment(post: FeedPost): void {
+    const value = (this.comments[post.id] ?? '').trim();
     if (!value) return;
-    this.api.comment(p.id, value).subscribe(x => {
-      Object.assign(p, x);
-      this.comments[p.id] = '';
-      this.hydrate()
-    })
+    this.updatePost(post, this.api.comment(post.id, value), () => this.comments[post.id] = '');
   }
 
-  commentLike(p: FeedPost, c: FeedComment) {
-    this.api.commentLike(p.id, c.id).subscribe(x => {
-      Object.assign(p, x);
-      this.hydrate()
-    })
+  commentLike(post: FeedPost, comment: FeedComment): void {
+    this.updatePost(post, this.api.commentLike(post.id, comment.id));
   }
 
-  startReply(c: FeedComment) {
-    this.replyingTo = this.replyingTo === c.id ? null : c.id
+  startReply(comment: FeedComment): void {
+    this.replyingTo = this.replyingTo === comment.id ? null : comment.id;
   }
 
-  reply(p: FeedPost, c: FeedComment) {
-    const value = (this.replies[c.id] || '').trim();
+  reply(post: FeedPost, parent: FeedComment): void {
+    const value = (this.replies[parent.id] ?? '').trim();
     if (!value) return;
-    this.api.reply(p.id, c.id, value).subscribe(x => {
-      Object.assign(p, x);
-      this.replies[c.id] = '';
+    this.updatePost(post, this.api.reply(post.id, parent.id, value), () => {
+      this.replies[parent.id] = '';
       this.replyingTo = null;
-      this.hydrate()
-    })
+    });
   }
 
-  visibility(p: FeedPost) {
-    this.api.visibility(p.id).subscribe(x => Object.assign(p, x))
+  visibility(post: FeedPost): void {
+    this.updatePost(post, this.api.visibility(post.id));
   }
 
-  remove(p: FeedPost) {
-    if (!confirm('Excluir esta publicação?')) return;
-    this.api.delete(p.id).subscribe(() => this.posts = this.posts.filter(x => x.id !== p.id))
+  remove(post: FeedPost): void {
+    this.confirmation.confirm({
+      message: this.t.translate('community_delete_confirmation'),
+      header: this.t.translate('community_delete_post'),
+      acceptLabel: this.t.translate('datatable_delete'),
+      rejectLabel: this.t.translate('common_action_cancel'),
+      accept: () => this.runPostAction(post, this.api.delete(post.id), () => {
+        this.posts = this.posts.filter(item => item.id !== post.id);
+        this.openComments.delete(post.id);
+      })
+    });
   }
 
-  removeComment(p: FeedPost, id: string) {
-    this.api.deleteComment(p.id, id).subscribe(() => p.comments = p.comments.filter(x => x.id !== id))
+  removeComment(post: FeedPost, id: string): void {
+    this.runPostAction(post, this.api.deleteComment(post.id, id), () => {
+      post.comments = this.withoutComment(post.comments, id);
+    });
   }
 
-  private hydrate() {
-    for (const p of this.posts) {
-      const calls = p.images.map(k => this.storage.onRequestDonwload(k));
-      if (calls.length) forkJoin(calls).subscribe(r => p.imageUrls = r.map(x => x.url));
-      this.avatar(p.author);
-      for (const c of p.comments) this.hydrateComment(c)
+  private loadPosts(): void {
+    this.api.list().pipe(takeUntilDestroyed(this.destroy), finalize(() => this.loading = false)).subscribe({
+      next: posts => {
+        this.posts = posts;
+        posts.forEach(post => this.hydratePost(post));
+      },
+      error: () => this.loadError = 'community_feed_error'
+    });
+  }
+
+  private updatePost(post: FeedPost, request: Observable<FeedPost>, afterUpdate?: () => void): void {
+    this.runPostAction(post, request, updated => {
+      Object.assign(post, updated);
+      afterUpdate?.();
+      this.hydratePost(post);
+    });
+  }
+
+  private runPostAction<T>(post: FeedPost, request: Observable<T>, action: (result: T) => void): void {
+    if (this.pendingPosts.has(post.id)) return;
+    this.pendingPosts.add(post.id);
+    request.pipe(takeUntilDestroyed(this.destroy), finalize(() => this.pendingPosts.delete(post.id))).subscribe({
+      next: action,
+      error: () => this.showError('community_interaction_error')
+    });
+  }
+
+  private withoutComment(comments: FeedComment[], id: string): FeedComment[] {
+    return comments.filter(comment => comment.id !== id).map(comment => ({
+      ...comment, replies: this.withoutComment(comment.replies ?? [], id)
+    }));
+  }
+
+  private hydratePost(post: FeedPost): void {
+    this.hydrateAuthor(post.author);
+    this.hydrateComments(post.comments);
+  }
+
+  private hydrateComments(comments: FeedComment[]): void {
+    for (const comment of comments) {
+      this.hydrateAuthor(comment.author);
+      this.hydrateComments(comment.replies ?? []);
     }
   }
 
-  private hydrateComment(c: FeedComment) {
-    this.avatar(c.author);
-    for (const reply of c.replies || []) this.hydrateComment(reply)
+  private hydrateAuthor(author: FeedAuthor): void {
+    if (!author.image || author.avatarUrl) return;
+    this.signedImage(author.image).pipe(takeUntilDestroyed(this.destroy)).subscribe(url => author.avatarUrl = url);
   }
 
-  private avatar(author: { image: string | null; avatarUrl?: string | null }) {
-    if (author.image) this.storage.onRequestDonwload(author.image).subscribe(x => author.avatarUrl = x.url)
+  private signedImage(key: string): Observable<string | null> {
+    return this.storage.onRequestDonwload(key).pipe(map(result => result.url), catchError(() => of(null)));
+  }
+
+  private showError(key: string): void {
+    this.toast.error({summary: this.t.translate('community_title'), detail: this.t.translate(key)});
   }
 }

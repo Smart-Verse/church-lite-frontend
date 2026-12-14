@@ -1,0 +1,50 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  min-inline-size: 0;
+}
+
+.attachment {
+  position: relative;
+  inline-size: 4.5rem;
+}
+
+.attachment--picker { inline-size: auto; }
+.attachment__remove { position: absolute; inset: -.4rem -.35rem auto auto; }
+.attachment__progress { position: absolute; inset-block-start: .8rem; inset-inline-end: .5rem; color: var(--p-primary-color); }
+.attachment--picker[aria-busy='true'] { padding-inline-end: 1.1rem; }
+
+:host ::ng-deep .attachment .image-upload__actions,
+:host ::ng-deep .attachment .image-upload__overlay { display: none; }
+
+:host ::ng-deep .attachment__remove .p-button { width: 1.55rem; height: 1.55rem; padding: 0; }
+
+:host ::ng-deep .attachment--picker .image-upload__preview {
+  width: auto;
+  height: 2.45rem;
+  padding-inline: .7rem;
+  aspect-ratio: auto;
+  border-style: solid;
+  border-radius: .65rem;
+}
+
+:host ::ng-deep .attachment--picker .image-upload__placeholder {
+  position: static;
+  flex-direction: row;
+  gap: .45rem;
+  padding: 0;
+}
+
+:host ::ng-deep .attachment--picker .image-upload__icon {
+  display: inline;
+  width: auto;
+  height: auto;
+  margin: 0;
+  background: transparent;
+  font-size: .86rem;
+}
+
+:host ::ng-deep .attachment--picker .image-upload__placeholder small { display: none; }
+:host ::ng-deep .attachment--picker .image-upload__placeholder strong { font-size: .82rem; }

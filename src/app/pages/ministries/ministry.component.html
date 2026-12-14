@@ -1,0 +1,67 @@
+<app-loading [showLoading]="loading" />
+<section class="entity-page">
+  <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/home/dashboard'}" [model]="[
+      {label:t.translate('registrations')}, {label:t.translate('entity_others')},
+      {label:t.translate('ministries_title'),routerLink:listRoute},
+      {label:t.translate(id ? 'entity_edit' : 'entity_new')}]" />
+  </nav>
+  <header class="entity-page__header">
+    <div>
+      <h1>{{ t.translate(id ? 'ministry_edit' : 'ministry_new') }}</h1>
+      <p>{{ t.translate('ministry_description') }}</p>
+    </div>
+    <div class="entity-page__actions">
+      @if (!saving) {
+        <a class="p-button p-button-outlined" [routerLink]="listRoute">{{ t.translate('common_action_cancel') }}</a>
+      }
+      <p-button icon="pi pi-check" [loading]="saving" [disabled]="loading || loadFailed"
+                [label]="t.translate('common_action_save')" (onClick)="save()" />
+    </div>
+  </header>
+
+  <main class="entity-page__body ministry-body">
+    @if (error) { <p class="ministry-error" role="alert">{{ t.translate(error) }}</p> }
+    @if (!loading && !loadFailed) {
+      <section class="entity-section ministry-card">
+        <h2>{{ t.translate('entity_general_data') }}</h2>
+        <div class="entity-fields">
+          <app-input-text class="span-8" type="text" [(ngModel)]="details.name" [maxLength]="255" [disabled]="saving"
+                          [label]="t.translate('common_name')" />
+          <div class="span-4 ministry-color">
+            <label for="ministry-color">{{ t.translate('entity_color') }}</label>
+            <p-colorpicker inputId="ministry-color" appendTo="body" [(ngModel)]="details.color" [disabled]="saving" />
+          </div>
+          <app-input-text fieldType="input-text-area" [(ngModel)]="details.description" [disabled]="saving"
+                          [label]="t.translate('common_description')" />
+          <div class="ministry-status">
+            <p-toggleswitch inputId="ministry-active" [(ngModel)]="details.active" [disabled]="saving" />
+            <label for="ministry-active">{{ t.translate('ministry_active') }}</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="entity-section ministry-card">
+        <h2>{{ t.translate('ministry_leaders') }}</h2>
+        <app-auto-complete [(ngModel)]="leaderSelection" [searchOptions]="searchLeaders" optionLabel="name"
+                           [label]="t.translate('ministry_search_leaders')" [disabled]="saving" (onSelectChange)="addLeader()" />
+        @if (leaderSearchFeedback) {
+          <p class="ministry-empty" role="status">{{ t.translate(leaderSearchFeedback) }}</p>
+        }
+        @if (leaders.length) {
+          <ul class="ministry-leaders">
+            @for (leader of leaders; track leader.id) {
+              <li>
+                <span>{{ leader.name }}</span>
+                <p-button icon="pi pi-times" severity="danger" [text]="true" [disabled]="saving"
+                          [ariaLabel]="t.translate('ministry_remove_leader') + ' ' + leader.name" (onClick)="removeLeader(leader.id)" />
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="ministry-empty">{{ t.translate('ministry_no_leaders') }}</p>
+        }
+      </section>
+    }
+  </main>
+</section>

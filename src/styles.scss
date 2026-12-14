@@ -35,6 +35,7 @@ html:not(.app-dark) {
 
 html.app-dark {
   color-scheme: dark;
+  scrollbar-color: var(--p-content-hover-background) transparent;
   --p-surface-0: #ffffff;
   --p-surface-50: #fafafa;
   --p-surface-100: #f4f4f5;
@@ -45,14 +46,28 @@ html.app-dark {
   --p-surface-950: #09090b;
   --p-content-background: #18181b;
   --p-content-hover-background: #3f3f46;
-  --p-content-border-color: #71717a;
+  --p-content-border-color: transparent;
   --p-form-field-background: #09090b;
   --p-form-field-disabled-background: #3f3f46;
-  --p-form-field-border-color: #71717a;
+  --p-form-field-border-color: transparent;
+  --p-form-field-hover-border-color: transparent;
+  --p-overlay-modal-border-color: transparent;
+  --p-overlay-popover-border-color: transparent;
+  --p-overlay-select-border-color: transparent;
+  --p-datatable-border-color: transparent;
+  --p-treetable-border-color: transparent;
+  --p-checkbox-background: var(--p-content-hover-background);
+  --p-radiobutton-background: var(--p-content-hover-background);
   --p-text-color: #ffffff;
   --p-text-muted-color: #a1a1aa;
   --app-page-background: #09090b;
   --app-surface-background: #18181b;
+}
+
+html.app-dark .p-button-outlined.p-button:not(.p-button-text) {
+  border-color: transparent;
+
+  &:not(:hover, :active) { background: var(--p-form-field-background); }
 }
 
 body{
@@ -147,23 +162,6 @@ html:not(.app-dark) ::selection {
   background-color: #555;
 }
 
-app-member-feed .engagement { gap: 1.5rem; }
-app-member-feed .engagement button,
-app-member-feed .engagement span,
-app-member-feed .comment-meta button {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-}
-app-member-feed .comment-body { flex: 1; min-width: 0; }
-app-member-feed .comment-meta { display: flex; gap: 1rem; margin-top: .35rem; }
-app-member-feed .comment-meta button,
-app-member-feed .comment-delete,
-app-member-feed .reply-form button { border: 0; background: transparent; cursor: pointer; }
-app-member-feed .comment-meta button { padding: 0; color: var(--p-text-muted-color); font-size: .75rem; }
-app-member-feed .comment-meta .liked { color: #e11d48; }
-app-member-feed .comment.reply { margin-left: 2.65rem; padding-left: .8rem; border-left: 2px solid var(--p-content-border-color); }
-
 .dashboard-chart-tooltip {
   max-width: none !important;
   pointer-events: none;
@@ -175,6 +173,3 @@ app-member-feed .comment.reply { margin-left: 2.65rem; padding-left: .8rem; bord
   line-height: 1.45;
   white-space: pre-line;
 }
-app-member-feed .reply-form { display: flex; gap: .4rem; margin: .5rem 0 .75rem 2.65rem; }
-app-member-feed .reply-form input { flex: 1; }
-app-member-feed .reply-form button { color: var(--p-primary-color); }

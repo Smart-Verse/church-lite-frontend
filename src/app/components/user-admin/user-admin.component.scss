@@ -64,6 +64,23 @@
   min-width: 0;
 }
 
+.member-portal-link {
+  display: grid;
+  gap: .6rem;
+}
+
+.member-portal-link__hint {
+  display: flex;
+  align-items: baseline;
+  gap: .45rem;
+  margin: 0;
+  color: var(--p-text-muted-color);
+  font-size: .82rem;
+  line-height: 1.4;
+}
+
+.member-portal-link__hint i { color: var(--p-primary-color); }
+
 @media (min-width: 769px) {
   .span-6 {
     grid-column: span 6 !important;

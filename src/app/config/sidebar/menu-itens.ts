@@ -106,6 +106,10 @@ export class MenuItens {
                 name: this.translate.translate('entity_member_function_title'),
               },
               {
+                route: 'register/ministries',
+                name: this.translate.translate('ministries_title'),
+              },
+              {
                 route: 'register/eventsType',
                 name: this.translate.translate('entity_event_type_title'),
               },

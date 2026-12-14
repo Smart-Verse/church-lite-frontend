@@ -45,11 +45,13 @@ export function authInterceptor(
       }
       if (error.status === 403 || error.status === 422) {
         const errorKey = permissionErrorKey(error);
-        const subscriptionError = errorKey?.startsWith('subscription_');
-        toast.error({
-          summary: translate.translate('common_message'),
-          detail: translate.translate(subscriptionError ? errorKey! : 'permission_access_denied')
-        });
+        if (error.status !== 422 || errorKey !== 'member_portal_identity_mismatch') {
+          const subscriptionError = errorKey?.startsWith('subscription_');
+          toast.error({
+            summary: translate.translate('common_message'),
+            detail: translate.translate(subscriptionError ? errorKey! : 'permission_access_denied')
+          });
+        }
       }
       return throwError(() => error);
     })

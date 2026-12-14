@@ -1,0 +1,9 @@
+@if (urls().length) {
+  <div class="post__gallery" [class.post__gallery--single]="urls().length === 1">
+    @for (url of urls(); track $index) {
+      <a [href]="url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="t.translate('community_open_photo') + ' ' + ($index + 1)">
+        <img [src]="url" [alt]="t.translate('community_post_photo')" loading="lazy" />
+      </a>
+    }
+  </div>
+}

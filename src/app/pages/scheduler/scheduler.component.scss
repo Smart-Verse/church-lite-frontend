@@ -321,6 +321,10 @@
   background: var(--p-content-background) !important;
 }
 
+:host-context(.app-dark) ::ng-deep :is(.calendar_default_cell_inner, .month_default_cell_inner) {
+  --p-content-border-color: color-mix(in srgb, var(--p-content-hover-background) 25%, var(--p-content-background));
+}
+
 :host ::ng-deep .calendar_default_event_inner, :host ::ng-deep .month_default_event_inner {
   display: flex;
   align-items: center;

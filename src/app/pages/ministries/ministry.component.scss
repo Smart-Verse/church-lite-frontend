@@ -1,0 +1,55 @@
+@use '../../shared/styles/entity-page';
+
+.ministry-body {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+.ministry-card {
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 1rem;
+  background: var(--p-content-background);
+}
+
+.ministry-color,
+.ministry-status {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 2.25rem;
+}
+
+.ministry-color p-colorpicker { width: auto; }
+.ministry-status label { cursor: pointer; }
+
+.ministry-leaders {
+  display: grid;
+  gap: .5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .35rem .5rem .35rem 1rem;
+    border: 1px solid var(--p-content-border-color);
+    border-radius: .5rem;
+  }
+
+  span { overflow-wrap: anywhere; }
+}
+
+.ministry-empty { color: var(--p-text-muted-color); }
+.ministry-error { margin: 0; color: var(--p-red-500); }
+
+:host ::ng-deep .ministry-card .p-autocomplete,
+:host ::ng-deep .ministry-card .p-autocomplete-input {
+  width: 100%;
+  min-width: 0;
+}

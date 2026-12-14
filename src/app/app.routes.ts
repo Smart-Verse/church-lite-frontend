@@ -202,6 +202,8 @@ export const routes: Routes = [
       { path: 'register/socialStockItems/:id', loadComponent: () => import('./pages/social-stock/stock-record.component').then(m => m.StockRecordComponent), data: {stockCatalog: 'socialStockItems'} },
       { path: 'register/socialBeneficiaries/new', loadComponent: () => import('./pages/social-stock/stock-record.component').then(m => m.StockRecordComponent), data: {stockCatalog: 'socialBeneficiaries'} },
       { path: 'register/socialBeneficiaries/:id', loadComponent: () => import('./pages/social-stock/stock-record.component').then(m => m.StockRecordComponent), data: {stockCatalog: 'socialBeneficiaries'} },
+      { path: 'register/ministries/new', loadComponent: () => import('./pages/ministries/ministry.component').then(m => m.MinistryComponent) },
+      { path: 'register/ministries/:id', loadComponent: () => import('./pages/ministries/ministry.component').then(m => m.MinistryComponent) },
       { path: 'register/:hash/new', component: PersonComponent },
       { path: 'register/:hash/:id', component: PersonComponent },
       { path: 'register/:hash', component: RegisterComponent },
