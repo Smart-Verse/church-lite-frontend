@@ -1,5 +1,9 @@
 @if (showLoading) {
-  <div class="loading">
-    <div class="loader"></div>
+  <div class="loading" role="status" [attr.aria-label]="translate.translate('common_loading')">
+    <div class="loading__dots" aria-hidden="true">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
   </div>
 }

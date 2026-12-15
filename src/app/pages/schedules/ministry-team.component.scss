@@ -1,0 +1,271 @@
+@use 'schedule-page';
+app-auto-complete,app-dropdown,app-multi-select { min-width:min(100%, 12rem); }
+
+.ministry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  inline-size: 100%;
+  max-inline-size: 78rem;
+  list-style: none;
+}
+
+.ministry-grid li {
+  min-inline-size: 0;
+}
+
+.ministry-card {
+  --accent: var(--ministry-accent, var(--p-primary-color));
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: .85rem;
+  box-sizing: border-box;
+  min-block-size: 11rem;
+  block-size: 100%;
+  padding: 1.45rem 1rem 1.25rem;
+  color: var(--p-text-color);
+  background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--accent) 13%, transparent), transparent 72%),
+    var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 1rem;
+  text-align: center;
+  text-decoration: none;
+  transition: transform .18s ease, background-color .18s ease;
+}
+
+a.ministry-card:hover {
+  background-color: var(--p-content-hover-background);
+  transform: translateY(-2px);
+}
+
+a.ministry-card:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+
+.ministry-card__badge {
+  position: relative;
+  display: grid;
+  place-items: start center;
+  inline-size: 5.1rem;
+  block-size: 5.65rem;
+}
+
+.ministry-card__badge::before,
+.ministry-card__badge::after {
+  position: absolute;
+  content: '';
+  inset-block-end: .15rem;
+  inline-size: 1.2rem;
+  block-size: 2.25rem;
+  background: color-mix(in srgb, var(--accent) 64%, var(--p-content-background));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.ministry-card__badge::before {
+  inset-inline-start: 1.2rem;
+  transform: rotate(16deg);
+}
+
+.ministry-card__badge::after {
+  inset-inline-end: 1.2rem;
+  transform: rotate(-16deg);
+}
+
+.ministry-card__seal {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 4.75rem;
+  block-size: 4.75rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 45%, var(--p-content-background)), var(--accent));
+  clip-path: polygon(50% 0, 63% 8%, 78% 8%, 85% 22%, 96% 31%, 94% 45%, 100% 58%, 90% 70%, 87% 85%,
+    72% 89%, 61% 100%, 50% 95%, 39% 100%, 28% 89%, 13% 85%, 10% 70%, 0 58%, 6% 45%, 4% 31%, 15% 22%, 22% 8%, 37% 8%);
+}
+
+.ministry-card__seal i {
+  display: grid;
+  place-items: center;
+  inline-size: 3.3rem;
+  block-size: 3.3rem;
+  border-radius: 50%;
+  color: var(--p-text-color);
+  background: color-mix(in srgb, var(--accent) 20%, var(--p-content-background));
+  font-size: 1.4rem;
+}
+
+.ministry-card__name {
+  font-weight: 650;
+  font-size: 1.08rem;
+  overflow-wrap: anywhere;
+}
+
+.ministry-card__arrow {
+  position: absolute;
+  inset-block-start: .9rem;
+  inset-inline-end: .9rem;
+  color: var(--p-text-muted-color);
+  font-size: .8rem;
+}
+
+@media (max-width: 600px) {
+  .ministry-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    gap: .75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.ministry-card {
+    transition: none;
+  }
+
+  a.ministry-card:hover {
+    transform: none;
+  }
+}
+
+.team-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.team-form,
+.team-list__item,
+.team-controls {
+  display: grid;
+  align-items: center;
+  gap: .75rem;
+}
+
+.team-form {
+  grid-template-columns: minmax(0, 27rem) max-content;
+  padding-top: .45rem;
+}
+
+.team-form--with-role {
+  grid-template-columns: minmax(0, 27rem) minmax(0, 10rem) max-content;
+}
+
+.team-form--skill {
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) max-content;
+}
+
+.team-form > *,
+.team-controls > *,
+.team-person > div,
+.team-skill {
+  min-width: 0;
+}
+
+.team-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-list__item {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+  padding: .95rem 0;
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+
+.team-list__item:first-child {
+  padding-top: .35rem;
+}
+
+.team-list__item:last-child {
+  padding-bottom: .35rem;
+  border-bottom: 0;
+}
+
+.team-person,
+.team-skill-actions {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.team-person {
+  overflow-wrap: anywhere;
+}
+
+.team-person app-schedule-avatar {
+  flex: none;
+}
+
+.team-person small {
+  display: block;
+  margin-top: .2rem;
+}
+
+.team-controls {
+  grid-template-columns: minmax(0, 1fr) 2.25rem;
+  padding-top: .35rem;
+}
+
+.team-controls--with-role {
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr) 2.25rem;
+}
+
+.team-controls .team-row-action {
+  grid-column: -2;
+}
+
+.team-list__item--skill {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.team-skill {
+  overflow-wrap: anywhere;
+}
+
+.team-skill small {
+  margin-inline-start: .55rem;
+}
+
+.team-skill p {
+  margin-top: .25rem;
+  color: var(--p-text-muted-color);
+}
+
+:host ::ng-deep .team-form .p-autocomplete {
+  display: flex;
+  width: 100%;
+}
+
+:host ::ng-deep .team-form .p-autocomplete-input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 740px) {
+  .team-form,
+  .team-list__item:not(.team-list__item--skill) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .team-controls {
+    row-gap: .9rem;
+  }
+
+  .team-controls--with-role app-dropdown {
+    grid-column: 1 / -1;
+  }
+
+  .team-controls--with-role {
+    grid-template-columns: minmax(0, 1fr) 2.25rem;
+  }
+
+  :host ::ng-deep .team-form > p-button .p-button {
+    width: 100%;
+  }
+}

@@ -1,0 +1,32 @@
+@use '../../shared/styles/entity-page';
+
+.entity-page__actions > a { text-decoration: none; }
+
+.space-body {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+.space-card {
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 1rem;
+  background: var(--p-content-background);
+}
+
+.space-option {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 2.25rem;
+
+  p-colorpicker { width: auto; }
+  label { cursor: pointer; }
+}
+
+.space-error {
+  margin: 0;
+  color: var(--p-red-500);
+}

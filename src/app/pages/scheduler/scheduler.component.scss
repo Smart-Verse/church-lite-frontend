@@ -360,3 +360,6 @@
     max-height: calc(100dvh - 330px);
   }
 }
+
+.scheduler__actions { display:flex; flex-wrap:wrap; gap:.45rem; }
+.scheduler__space { max-width:20rem; margin-top:.65rem; }

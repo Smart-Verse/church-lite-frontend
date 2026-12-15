@@ -1,0 +1,41 @@
+<section class="schedule-week" [attr.aria-label]="t.translate('schedule_week_board')">
+  <header class="week-toolbar">
+    <h2 aria-live="polite">{{ weekLabel }}</h2>
+    <div class="week-navigation">
+      <p-button icon="pi pi-chevron-left" [outlined]="true" [ariaLabel]="t.translate('schedule_previous_week')"
+                (onClick)="navigate(-1)" />
+      <p-button [label]="t.translate('schedule_current_week')" [outlined]="true" (onClick)="goToCurrentWeek()" />
+      <p-button icon="pi pi-chevron-right" [outlined]="true" [ariaLabel]="t.translate('schedule_next_week')"
+                (onClick)="navigate(1)" />
+    </div>
+  </header>
+  <app-loading [showLoading]="loading()" />
+  <div class="week-scroll" tabindex="0" role="region" [attr.aria-label]="t.translate('schedule_week_days')">
+    <div class="week-columns" [attr.aria-busy]="loading()">
+      @for (day of days(); track $index) {
+        <section class="week-day" [class.today]="day.today" [attr.aria-label]="weekday(day.date) + ' ' + (day.date | date:'dd/MM')">
+          <header class="day-heading" [attr.aria-current]="day.today ? 'date' : null">
+            <h3>{{ weekday(day.date) }}</h3>
+            <time [attr.datetime]="day.key">{{ day.date | date:'dd/MM' }}</time>
+          </header>
+          @for (card of day.cards; track card.id) {
+            <button type="button" class="week-card" [style.--schedule-color]="card.color"
+                    aria-haspopup="dialog" [disabled]="loading()" (click)="cardOpen.emit(card.id)">
+              <span class="card-time">
+                <i class="pi pi-clock" aria-hidden="true"></i>
+                {{ card.event.initialDate | date:'HH:mm' }} – {{ card.event.finalDate | date:'HH:mm' }}
+              </span>
+              <strong>{{ card.event.title }}</strong>
+              @if (card.event.spaceName) { <small>{{ card.event.spaceName }}</small> }
+              @if (card.summary) { <small>{{ card.summary }}</small> }
+              <span class="card-status" [attr.data-state]="card.state">{{ card.stateLabel }}</span>
+            </button>
+          }
+        </section>
+      }
+    </div>
+  </div>
+  @if (!hasCards() && !loading()) {
+    <p class="week-empty" role="status">{{ t.translate(emptyLabel()) }}</p>
+  }
+</section>

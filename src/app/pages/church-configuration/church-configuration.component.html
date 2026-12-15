@@ -95,5 +95,10 @@
         </div>
       }
     </section>
+    <section class="card">
+      <h2>{{ translate.translate('agenda_settings') }}</h2>
+      <p-button routerLink="/home/agenda-settings" icon="pi pi-cog" [outlined]="true"
+                [label]="translate.translate('agenda_configure_approvers')" />
+    </section>
   </main>
 </section>

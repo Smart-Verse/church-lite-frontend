@@ -1,0 +1,155 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.schedule-week {
+  display: grid;
+  gap: .9rem;
+  min-width: 0;
+}
+
+.week-toolbar, .week-navigation, .day-heading {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.week-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.week-toolbar h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.week-scroll {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding-bottom: .4rem;
+  scroll-snap-type: inline proximity;
+  scrollbar-color: var(--p-text-muted-color) transparent;
+}
+
+.week-columns {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(9rem, 1fr));
+  gap: .65rem;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  min-height: 16rem;
+  padding: .55rem;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: .8rem;
+  scroll-snap-align: start;
+}
+
+.day-heading {
+  justify-content: space-between;
+  padding: .25rem .25rem .55rem;
+  color: var(--p-text-muted-color);
+}
+
+.day-heading h3 {
+  margin: 0;
+  font-size: .8rem;
+  font-weight: 650;
+}
+
+.day-heading time {
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.today .day-heading {
+  color: var(--p-primary-color);
+}
+
+.today .day-heading time {
+  padding: .15rem .35rem;
+  border-radius: .35rem;
+  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+}
+
+.week-card {
+  display: grid;
+  gap: .4rem;
+  min-width: 0;
+  padding: .65rem;
+  text-align: start;
+  color: var(--p-text-color);
+  background: var(--p-form-field-background);
+  border: 1px solid var(--p-content-border-color);
+  border-inline-start: .2rem solid var(--schedule-color, var(--p-primary-color));
+  border-radius: .55rem;
+  font: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.week-card:hover {
+  background: var(--p-content-hover-background);
+}
+
+.week-card:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -2px;
+}
+
+.card-time, .week-card small, .week-empty {
+  color: var(--p-text-muted-color);
+  font-size: .75rem;
+}
+
+.card-time i {
+  margin-inline-end: .15rem;
+  font-size: .7rem;
+}
+
+.card-status {
+  justify-self: start;
+  padding: .2rem .45rem;
+  border-radius: .4rem;
+  background: var(--p-content-hover-background);
+  font-size: .7rem;
+  font-weight: 600;
+}
+
+.card-status[data-state="PENDING"], .card-status[data-state="DRAFT"] {
+  color: var(--p-orange-500);
+}
+
+.card-status[data-state="PUBLISHED"], .card-status[data-state="CONFIRMED"] {
+  color: var(--p-green-500);
+}
+
+.card-status[data-state="DECLINED"], .card-status[data-state="CANCELLED"] {
+  color: var(--p-red-500);
+}
+
+.card-status[data-state="SWAP_REQUESTED"] {
+  color: var(--p-blue-500);
+}
+
+.week-empty {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .week-columns {
+    grid-template-columns: repeat(7, minmax(10rem, 56%));
+  }
+
+  .week-day {
+    min-height: 13rem;
+  }
+}

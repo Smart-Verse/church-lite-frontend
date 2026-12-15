@@ -1,0 +1,59 @@
+<section class="swaps">
+  @if (error && !reviewOpen) { <p class="error" role="alert">{{ t.translate(error) }}</p> }
+  @if (!managersOnly()) {
+    <section class="schedule-card">
+      <h2>{{ t.translate('schedule_invites') }}</h2>
+      @for (swap of invites; track swap.id) {
+        <ng-container *ngTemplateOutlet="summary; context:{$implicit:swap}" />
+        <div class="schedule-actions">
+          <p-button [label]="t.translate('schedule_accept')" [disabled]="busy" (onClick)="reply(swap,true)" />
+          <p-button [label]="t.translate('schedule_decline')" [outlined]="true" [disabled]="busy" (onClick)="reply(swap,false)" />
+        </div>
+      } @empty { <p class="muted">{{ t.translate('schedule_no_swaps') }}</p> }
+    </section>
+    <section class="schedule-card">
+      <h2>{{ t.translate('schedule_my_swaps') }}</h2>
+      @for (swap of requests; track swap.id) {
+        <div class="row">
+          <ng-container *ngTemplateOutlet="summary; context:{$implicit:swap}" />
+          <span class="status" [attr.data-status]="swap.status">{{ t.translate('schedule_swap_' + swap.status.toLowerCase()) }}</span>
+          @if (swap.leaderNote) { <small>{{ swap.leaderNote }}</small> }
+        </div>
+      } @empty { <p class="muted">{{ t.translate('schedule_no_swaps') }}</p> }
+    </section>
+  }
+  @if (managersOnly() || awaitingReview.length) {
+    <section class="schedule-card">
+      <h2>{{ t.translate('schedule_swaps_waiting') }}</h2>
+      @for (swap of awaitingReview; track swap.id) {
+        <ng-container *ngTemplateOutlet="summary; context:{$implicit:swap}" />
+        <div class="schedule-actions">
+          <p-button [label]="t.translate('agenda_approve')" [disabled]="busy" (onClick)="openReview(swap,true)" />
+          <p-button [label]="t.translate('agenda_reject')" [outlined]="true" [disabled]="busy" (onClick)="openReview(swap,false)" />
+        </div>
+      } @empty { <p class="muted">{{ t.translate('schedule_no_swaps') }}</p> }
+    </section>
+  }
+</section>
+<ng-template #summary let-swap>
+  <div><strong>{{ swap.event.title }}</strong> <small>{{ swap.event.initialDate | date:'dd/MM/yyyy HH:mm' }}</small><br>
+    <span>{{ swap.ministry.name }} {{ swap.skillName }} · {{ swap.requester }} @if (swap.target) { → {{ swap.target }} }</span>
+    @if (swap.reason) { <p class="muted">{{ swap.reason }}</p> }
+  </div>
+</ng-template>
+<p-dialog [(visible)]="reviewOpen" [modal]="true" [style]="{width:'min(92vw, 28rem)'}"
+          [header]="t.translate(approve ? 'agenda_approve' : 'agenda_reject')">
+  <div class="schedule-fields">
+    @if (approve && !review?.target) {
+      <app-dropdown [label]="t.translate('schedule_replacement')" [options]="candidates"
+                    optionLabel="name" optionValue="id" [(ngModel)]="targetId" />
+      @if (!busy && !candidates.length) { <small>{{ t.translate('schedule_no_volunteers') }}</small> }
+    }
+    <app-input-text fieldType="input-text-area" [label]="t.translate('agenda_reason')" [maxLength]="500" [(ngModel)]="note" />
+    @if (error) { <p class="error" role="alert">{{ t.translate(error) }}</p> }
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button [label]="t.translate(approve ? 'agenda_approve' : 'agenda_reject')" [disabled]="busy || approve && !review?.target && !targetId"
+              (onClick)="submit()" />
+  </ng-template>
+</p-dialog>

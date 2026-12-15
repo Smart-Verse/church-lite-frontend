@@ -65,7 +65,14 @@ export class NotificationComponent extends BaseComponent implements OnInit {
   }
 
   open(notification: UserNotification): void {
-    const navigate = () => notification.actionUrl && this.router.navigateByUrl(notification.actionUrl);
+    const navigate = () => {
+      let url = notification.actionUrl;
+      if (this.router.url.startsWith('/home/')) {
+        if (url === '/member/agenda') url = notification.type === 'APPOINTMENT_PENDING_APPROVAL' ? '/home/agenda-approvals' : '/home/scheduler';
+        if (url === '/member/schedules') url = '/home/schedules';
+      }
+      if (url) void this.router.navigateByUrl(url);
+    };
     if (notification.readAt) {
       navigate();
       return;
@@ -82,6 +89,7 @@ export class NotificationComponent extends BaseComponent implements OnInit {
 
   icon(type: NotificationType): string {
     if (type.startsWith('APPOINTMENT')) return 'pi pi-calendar';
+    if (type.startsWith('SCHEDULE')) return 'pi pi-calendar-plus';
     if (type === 'CASH_PENDING_APPROVAL') return 'pi pi-clock';
     if (type === 'CASH_REJECTED') return 'pi pi-times';
     return 'pi pi-check';

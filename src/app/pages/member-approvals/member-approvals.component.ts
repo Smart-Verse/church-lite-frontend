@@ -1,7 +1,9 @@
-import {Component, OnInit} from '@angular/core';
-import {Router} from '@angular/router';
-import {finalize} from 'rxjs';
-import {SharedCommonModule} from '../../shared/common/shared-common.module';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BreadcrumbModule } from 'primeng/breadcrumb';
+import { finalize } from 'rxjs';
+import { SharedCommonModule } from '../../shared/common/shared-common.module';
+import { TranslateService } from '../../shared/services/translate/translate.service';
 import {
   FinancialStatement,
   MemberFinancialApprovalService
@@ -9,18 +11,20 @@ import {
 
 @Component({
   selector: 'app-member-approvals',
-  imports: [SharedCommonModule],
+  imports: [SharedCommonModule, BreadcrumbModule],
   templateUrl: './member-approvals.component.html',
   styleUrl: './member-approvals.component.scss'
 })
 export class MemberApprovalsComponent implements OnInit {
+  readonly t = inject(TranslateService);
+  private readonly service = inject(MemberFinancialApprovalService);
+  private readonly destroy = inject(DestroyRef);
   items: FinancialStatement[] = [];
+  enabled = false;
   loading = true;
-  voting = '';
-  error = '';
-
-  constructor(private readonly service: MemberFinancialApprovalService, private readonly router: Router) {
-  }
+  voting: {id: string; approved: boolean} | null = null;
+  loadError = false;
+  voteError = '';
 
   ngOnInit(): void {
     this.load();
@@ -28,21 +32,29 @@ export class MemberApprovalsComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.service.memberList().pipe(finalize(() => this.loading = false)).subscribe({
-      next: v => this.items = v,
-      error: () => this.error = 'Não foi possível carregar as prestações de contas.'
+    this.loadError = false;
+    this.service.memberList().pipe(takeUntilDestroyed(this.destroy), finalize(() => this.loading = false)).subscribe({
+      next: data => {
+        this.enabled = data.enabled;
+        this.items = data.statements;
+      },
+      error: () => this.loadError = true
     });
   }
 
   vote(item: FinancialStatement, approved: boolean): void {
-    this.voting = item.id;
-    this.service.vote(item.id, approved).pipe(finalize(() => this.voting = '')).subscribe({
-      next: updated => this.items = this.items.map(x => x.id === updated.id ? updated : x),
-      error: e => this.error = e.error?.message === 'member_financial_approval_already_voted' ? 'Seu voto já foi registrado.' : 'Não foi possível registrar o voto.'
+    if (!this.enabled || this.voting || item.status !== 'OPEN' || item.alreadyVoted) return;
+    this.voteError = '';
+    this.voting = {id: item.id, approved};
+    this.service.vote(item.id, approved).pipe(takeUntilDestroyed(this.destroy), finalize(() => this.voting = null)).subscribe({
+      next: updated => this.items = this.items.map(current => current.id === updated.id ? updated : current),
+      error: error => {
+        if (error.error?.message === 'member_financial_approval_already_voted') {
+          this.items = this.items.map(current => current.id === item.id ? {...current, alreadyVoted: true} : current);
+        } else {
+          this.voteError = 'portal_vote_error';
+        }
+      }
     });
-  }
-
-  back(): void {
-    this.router.navigate(['/member']);
   }
 }

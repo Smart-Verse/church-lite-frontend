@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { ColorPickerModule } from 'primeng/colorpicker';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -29,7 +29,7 @@ interface MinistryRecord extends MinistryDetails {
 
 @Component({
   selector: 'app-ministry',
-  imports: [SharedCommonModule, BreadcrumbModule, ColorPickerModule, RouterLink, ToggleSwitchModule],
+  imports: [SharedCommonModule, BreadcrumbModule, ColorPickerModule, ToggleSwitchModule],
   templateUrl: './ministry.component.html',
   styleUrl: './ministry.component.scss'
 })
@@ -98,6 +98,10 @@ export class MinistryComponent implements OnInit {
   removeLeader(id: string): void {
     this.leaders = this.leaders.filter(leader => leader.id !== id);
     this.leaderSearchFeedback = '';
+  }
+
+  cancel(): void {
+    void this.router.navigateByUrl(this.listRoute);
   }
 
   save(): void {

@@ -1,0 +1,59 @@
+<section class="entity-page">
+  <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:staff ? '/home/dashboard' : '/member'}"
+                  [model]="[{label:t.translate('schedules_title'),routerLink:staff ? '/home/schedules' : '/member/schedules'}, {label:t.translate('schedule_overview')}]" />
+  </nav>
+  <header class="entity-page__header">
+    <div>
+      <h1>{{ t.translate('schedule_overview') }}</h1>
+      <p>{{ t.translate('schedule_overview_description') }}</p>
+    </div>
+    <div class="entity-page__actions">
+      <p-button [routerLink]="staff ? '/home/schedules' : '/member/schedules/manage'" icon="pi pi-users" [outlined]="true"
+                [label]="t.translate('schedule_manage')" />
+    </div>
+  </header>
+  <main class="entity-page__body schedule-body">
+    <div class="schedule-card schedule-toolbar">
+      <div class="page-title">
+        <div class="month-nav">
+          <p-button icon="pi pi-chevron-left" [ariaLabel]="t.translate('agenda_previous')" [text]="true" (onClick)="move(-1)" />
+          <strong>{{ monthLabel }}</strong>
+          <p-button icon="pi pi-chevron-right" [ariaLabel]="t.translate('agenda_next')" [text]="true" (onClick)="move(1)" />
+        </div>
+        <div class="schedule-actions">
+          <app-input-text [label]="t.translate('schedule_search_name')" [(ngModel)]="search" />
+          <app-multi-select [label]="t.translate('ministries_title')" [options]="ministries" [(ngModel)]="selectedMinistries" />
+        </div>
+      </div>
+    </div>
+    <app-loading [showLoading]="loading" />
+    @if (error) { <p class="error" role="alert">{{ t.translate(error) }}</p> }
+    @for (entry of events; track entry.event.id) {
+      <section class="schedule-card">
+        <header><h2>{{ entry.event.title }}</h2><small>{{ entry.event.initialDate | date:'dd/MM/yyyy · HH:mm' }} · {{ entry.event.spaceName }}</small></header>
+        <div class="ministry-grid">
+          @for (schedule of entry.ministries; track schedule.id) {
+            <article class="schedule-card ministry" [style.--ministry-color]="schedule.ministry.color">
+              <div class="page-title"><h3>{{ schedule.ministry.name }}</h3>
+                <small>{{ t.translate('schedule_state_' + schedule.status.toLowerCase()) }}</small>
+              </div>
+              @for (assignment of schedule.assignments; track assignment.id) {
+                <div class="row"><div><strong>{{ assignment.memberName }}</strong> <small>{{ assignment.skillName }}</small></div>
+                  <span class="status" [attr.data-status]="assignment.replaced ? null : assignment.status">{{ t.translate(assignment.replaced ? 'schedule_replaced' : 'schedule_response_' + assignment.status.toLowerCase()) }}</span>
+                </div>
+              } @empty { <small>{{ t.translate('schedule_no_volunteers') }}</small> }
+            </article>
+          }
+        </div>
+      </section>
+    } @empty {
+      @if (!loading && !error) {
+        <div class="schedule-card schedule-card--empty muted">
+          <i class="pi pi-inbox" aria-hidden="true"></i>
+          <p>{{ t.translate('schedule_none') }}</p>
+        </div>
+      }
+    }
+  </main>
+</section>

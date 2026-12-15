@@ -1,0 +1,50 @@
+<app-loading [showLoading]="loading" />
+<form class="entity-page" (ngSubmit)="save()">
+  <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/home/dashboard'}" [model]="[
+      {label:t.translate('scheduler'),routerLink:'/home/scheduler'},
+      {label:t.translate('agenda_spaces'),routerLink:listRoute},
+      {label:t.translate(id ? 'entity_edit' : 'entity_new')}]" />
+  </nav>
+
+  <header class="entity-page__header">
+    <div>
+      <h1>{{ t.translate(id ? 'agenda_space_edit' : 'agenda_space_new') }}</h1>
+      <p>{{ t.translate('agenda_space_form_description') }}</p>
+    </div>
+    <div class="entity-page__actions">
+      @if (!saving) {
+        <a class="p-button p-button-outlined" [routerLink]="listRoute">{{ t.translate('common_action_cancel') }}</a>
+      }
+      <p-button type="submit" icon="pi pi-check" [loading]="saving" [disabled]="loading || loadFailed"
+                [label]="t.translate('common_action_save')" />
+    </div>
+  </header>
+
+  <main class="entity-page__body space-body">
+    @if (error) { <p class="space-error" role="alert">{{ t.translate(error) }}</p> }
+    @if (!loading && !loadFailed) {
+      <section class="entity-section space-card">
+        <h2>{{ t.translate('entity_general_data') }}</h2>
+        <div class="entity-fields">
+          <app-input-text class="span-8" type="text" name="name" inputId="space-name"
+                          [ngModel]="space.name" (ngModelChange)="space.name = $event; error = ''"
+                          [maxLength]="160" [disabled]="saving" [label]="t.translate('common_name')" />
+          <app-input-number class="span-4" name="capacity" inputId="space-capacity" [(ngModel)]="space.capacity"
+                            [integer]="true" [disabled]="saving" [label]="t.translate('agenda_capacity')" />
+          <app-input-text name="description" inputId="space-description" fieldType="input-text-area"
+                          [(ngModel)]="space.description" [disabled]="saving" [label]="t.translate('common_description')" />
+
+          <div class="span-8 space-option">
+            <p-colorpicker name="color" inputId="space-color" appendTo="body" [(ngModel)]="space.color" [disabled]="saving" />
+            <label for="space-color">{{ t.translate('agenda_color') }}</label>
+          </div>
+          <div class="span-4 space-option">
+            <p-toggleswitch name="active" inputId="space-active" [(ngModel)]="space.active" [disabled]="saving" />
+            <label for="space-active">{{ t.translate('stock_record_active') }}</label>
+          </div>
+        </div>
+      </section>
+    }
+  </main>
+</form>

@@ -21,27 +21,27 @@ export class MenuItens {
         submenu: [],
       },
       {
-        route: 'scheduler',
         iconClass: 'pi pi-calendar',
-        tooltip: this.translate.translate('scheduler'),
-        name: this.translate.translate('scheduler'),
-        submenu: [],
-      },
-      {
-        iconClass: 'pi pi-heart',
-        tooltip: this.translate.translate('stock_social'),
-        name: this.translate.translate('stock_social'),
-        submenu: [{
-          name: this.translate.translate('stock_social'),
-          submenu: [
-            {route: 'social-stock', name: this.translate.translate('stock_dashboard')},
-            {route: 'register/socialStockItems', name: this.translate.translate('stock_items')},
-            {route: 'register/socialStockCategories', name: this.translate.translate('stock_categories')},
-            {route: 'register/socialBeneficiaries', name: this.translate.translate('stock_beneficiaries')},
-            {route: 'social-stock/movements', name: this.translate.translate('stock_movements')},
-            {route: 'social-stock/settings', name: this.translate.translate('stock_settings')},
-          ],
-        }],
+        tooltip: this.translate.translate('agenda_schedules_menu'),
+        name: this.translate.translate('agenda_schedules_menu'),
+        submenu: [
+          {
+            name: this.translate.translate('agenda_calendars_menu'),
+            submenu: [
+              {route: 'scheduler', name: this.translate.translate('scheduler')},
+              {route: 'register/churchSpaces', name: this.translate.translate('agenda_spaces')},
+              {route: 'agenda-approvals', name: this.translate.translate('agenda_approvals')},
+              {route: 'agenda-settings', name: this.translate.translate('agenda_settings')},
+            ],
+          },
+          {
+            name: this.translate.translate('schedules_title'),
+            submenu: [
+              {route: 'schedules', name: this.translate.translate('schedule_manage')},
+              {route: 'schedules/overview', name: this.translate.translate('schedule_overview')},
+            ],
+          },
+        ],
       },
       {
         iconClass: 'pi pi-address-book',
@@ -116,6 +116,22 @@ export class MenuItens {
             ],
           },
         ],
+      },
+      {
+        iconClass: 'pi pi-heart',
+        tooltip: this.translate.translate('stock_social'),
+        name: this.translate.translate('stock_social'),
+        submenu: [{
+          name: this.translate.translate('stock_social'),
+          submenu: [
+            {route: 'social-stock', name: this.translate.translate('stock_dashboard')},
+            {route: 'register/socialStockItems', name: this.translate.translate('stock_items')},
+            {route: 'register/socialStockCategories', name: this.translate.translate('stock_categories')},
+            {route: 'register/socialBeneficiaries', name: this.translate.translate('stock_beneficiaries')},
+            {route: 'social-stock/movements', name: this.translate.translate('stock_movements')},
+            {route: 'social-stock/settings', name: this.translate.translate('stock_settings')},
+          ],
+        }],
       },
       {
         iconClass: 'pi pi-users',

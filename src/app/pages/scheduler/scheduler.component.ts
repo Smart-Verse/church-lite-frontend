@@ -1,6 +1,7 @@
-import {Component, HostListener, OnInit} from '@angular/core';
+import {Component, HostListener, OnInit, inject} from '@angular/core';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {AgendaApi, MemberAgendaBoard, localDateTime} from '../agenda/agenda.api';
 import {catchError, forkJoin, of} from 'rxjs';
-import {DialogService} from 'primeng/dynamicdialog';
 import {BreadcrumbModule} from "primeng/breadcrumb";
 import {MenuItem} from "primeng/api";
 import {DayPilot, DayPilotModule} from '@daypilot/daypilot-lite-angular';
@@ -8,28 +9,32 @@ import {BaseComponent} from '../../shared/common/base-component/base-component';
 import {SharedCommonModule} from '../../shared/common/shared-common.module';
 import {TranslateService} from '../../shared/services/translate/translate.service';
 import {ToastService} from '../../shared/services/toast/toast.service';
-import {UserConfigurationService} from '../../services/user-configuration/user-configuration.service';
 import {
   Appointment,
   AppointmentsService,
   EventType
 } from '../../services/appointments/appointments.service';
-import {
-  AppointmentDialogAction,
-  AppointmentsComponent
-} from '../../components/appointments/appointments.component';
 
 @Component({
   selector: 'app-scheduler',
-  imports: [SharedCommonModule, DayPilotModule, BreadcrumbModule],
-  providers: [DialogService],
+  imports: [SharedCommonModule, DayPilotModule, BreadcrumbModule, RouterLink],
   templateUrl: './scheduler.component.html',
   styleUrl: './scheduler.component.scss'
 })
 export class SchedulerComponent extends BaseComponent implements OnInit {
+  private readonly agendaApi = inject(AgendaApi);
+  agenda?: MemberAgendaBoard;
+  selectedSpace: string | null = null;
+
+  filterSpace(spaceId: string | null): void {
+    this.selectedSpace = spaceId;
+    this.refreshCalendar();
+  }
+
   private appointments: Appointment[] = [];
   private eventTypes: EventType[] = [];
-  private user: { id: string } | null = null;
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   readonly breadcrumbHome: MenuItem = {icon: "pi pi-home", routerLink: "/home/dashboard"};
   readonly breadcrumbItems: MenuItem[] = [{label: this.translateService.translate("scheduler")}];
 
@@ -98,14 +103,19 @@ export class SchedulerComponent extends BaseComponent implements OnInit {
   constructor(
     public readonly translateService: TranslateService,
     private readonly appointmentsService: AppointmentsService,
-    private readonly userConfigurationService: UserConfigurationService,
-    private readonly dialogService: DialogService,
     private readonly toast: ToastService
   ) {
     super();
   }
 
   ngOnInit(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const date = params.get('calendarDate');
+    const view = params.get('calendarView');
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))) this.calendarDate = date;
+    if (view === 'Month' || view === 'Week' || view === 'Day') this.calendarView = view;
+    this.selectedSpace = params.get('calendarSpace');
+    this.syncDayPilotView();
     this.load();
   }
 
@@ -137,18 +147,18 @@ export class SchedulerComponent extends BaseComponent implements OnInit {
   }
 
   private openDayPilotRange(start: DayPilot.Date, end: DayPilot.Date, allDay = false): void {
-    const initialDate = start.toDate();
-    const finalDate = end.toDate();
+    const initialDate = start.toDateLocal();
+    const finalDate = end.toDateLocal();
     if (allDay) {
       initialDate.setHours(9, 0, 0, 0);
       finalDate.setTime(initialDate.getTime() + 60 * 60 * 1000);
     }
-    this.openDialog(undefined, initialDate, finalDate);
+    this.openAppointment('new', initialDate, finalDate);
   }
 
   private openDayPilotEvent(id: string | number): void {
     const appointment = this.appointments.find(item => String(item.id) === String(id));
-    if (appointment) this.openDialog(appointment);
+    if (appointment?.id) this.openAppointment(appointment.id);
   }
 
   private updateDayPilotEvent(id: string | number, start: DayPilot.Date, end: DayPilot.Date): void {
@@ -156,8 +166,8 @@ export class SchedulerComponent extends BaseComponent implements OnInit {
     if (!current) return;
     const appointment = {
       ...current,
-      initialDate: this.toLocalISOString(start.toDate()),
-      finalDate: this.toLocalISOString(end.toDate())
+      initialDate: localDateTime(start.toDateLocal()),
+      finalDate: localDateTime(end.toDateLocal())
     };
     this.showLoading = true;
     this.appointmentsService.update(appointment).subscribe({
@@ -181,12 +191,13 @@ export class SchedulerComponent extends BaseComponent implements OnInit {
     const start = new Date();
     start.setMinutes(0, 0, 0);
     const end = new Date(start.getTime() + 60 * 60 * 1000);
-    this.openDialog(undefined, start, end);
+    this.openAppointment('new', start, end);
   }
 
   private load(): void {
     this.showLoading = true;
     forkJoin({
+      agenda: this.agendaApi.board(new Date()).pipe(catchError(() => of(undefined))),
       appointments: this.appointmentsService.getAppointments().pipe(
         catchError(error => {
           this.showError(error, 'Não foi possível carregar os compromissos');
@@ -198,24 +209,21 @@ export class SchedulerComponent extends BaseComponent implements OnInit {
           this.showError(error, 'Não foi possível carregar os tipos de evento');
           return of({contents: [] as EventType[]});
         })
-      ),
-      user: this.userConfigurationService.getUser().pipe(
-        catchError(error => {
-          this.showError(error, 'Não foi possível carregar o usuário');
-          return of({output: null});
-        })
       )
     }).subscribe(result => {
-      this.appointments = result.appointments?.contents ?? [];
+      this.agenda = result.agenda;
+      this.appointments = (result.appointments?.contents ?? [])
+        .filter(event => !event.approvalStatus || event.approvalStatus === 'APPROVED');
       this.eventTypes = result.eventTypes?.contents ?? [];
-      this.user = result.user?.output ?? null;
       this.refreshCalendar();
       this.showLoading = false;
     });
   }
 
   private refreshCalendar(): void {
-    this.dayPilotEvents = this.appointments.map(appointment => ({
+    this.dayPilotEvents = this.appointments
+      .filter(event => !this.selectedSpace || event.reserveAllSpaces || event.churchSpace?.id === this.selectedSpace)
+      .map(appointment => ({
       id: appointment.id!,
       text: appointment.status === "CANCELLED" ? "Cancelado: " + (appointment.eventsType?.name ?? "Evento") : (appointment.eventsType?.name ?? "Evento"),
       start: appointment.initialDate,
@@ -228,86 +236,16 @@ export class SchedulerComponent extends BaseComponent implements OnInit {
     this.syncDayPilotView();
   }
 
-  private openDialog(appointment?: Appointment, start?: Date, end?: Date): void {
-    if (!this.user) {
-      this.toast.warn({summary: 'Agenda', detail: 'Usuário ainda não foi carregado'});
-      return;
-    }
-    if (!appointment && this.eventTypes.length === 0) {
-      this.toast.warn({summary: 'Agenda', detail: 'Cadastre um tipo de evento antes de criar compromissos'});
-      return;
-    }
-
-    const ref = this.dialogService.open(AppointmentsComponent, {
-      header: appointment ? 'Compromisso' : 'Novo compromisso',
-      width: 'min(92vw, 760px)',
-      modal: true,
-      closable: true,
-      data: {
-        appointment,
-        eventTypes: this.eventTypes,
-        user: this.user,
-        initialDate: start,
-        finalDate: end
+  private openAppointment(id: string, start?: Date, end?: Date): void {
+    void this.router.navigate(['/home/scheduler', id], {
+      queryParams: {
+        calendarDate: this.calendarDate,
+        calendarView: this.calendarView,
+        calendarSpace: this.selectedSpace,
+        initialDate: start ? localDateTime(start) : null,
+        finalDate: end ? localDateTime(end) : null
       }
     });
-
-    if (!ref) return;
-    ref.onClose.subscribe((result: AppointmentDialogAction | null) => {
-      if (!result) return;
-      this.handleDialogAction(result);
-    });
-  }
-
-  private handleDialogAction(result: AppointmentDialogAction): void {
-    this.showLoading = true;
-
-    if (result.action === 'DELETE') {
-      this.appointmentsService.delete(result.appointment.id!).subscribe({
-        next: () => this.onSuccess('Compromisso excluído'),
-        error: error => this.onFailure(error, 'Não foi possível excluir o compromisso')
-      });
-      return;
-    }
-
-    if (result.action === 'CANCEL_EVENT' || result.appointment.id) {
-      this.appointmentsService.update(result.appointment).subscribe({
-        next: () => this.onSuccess(
-          result.action === 'CANCEL_EVENT' ? 'Compromisso cancelado' : 'Compromisso atualizado'
-        ),
-        error: error => this.onFailure(error, 'Não foi possível atualizar o compromisso')
-      });
-      return;
-    }
-
-    this.appointmentsService.create(result.appointment).subscribe({
-      next: response => {
-        const validStatus = response.status === 200 || response.status === 201;
-        const createdAppointments = response.body?.appointments;
-        const validBody = Array.isArray(createdAppointments) && createdAppointments.length > 0;
-
-        if (!validStatus || !validBody) {
-          this.onFailure(
-            {error: {message: 'O servidor não confirmou a criação do compromisso'}},
-            'Não foi possível criar o compromisso'
-          );
-          return;
-        }
-
-        this.onSuccess('Compromisso criado');
-      },
-      error: error => this.onFailure(error, 'Não foi possível criar o compromisso')
-    });
-  }
-
-  private onSuccess(message: string): void {
-    this.toast.success({summary: 'Agenda', detail: message});
-    this.load();
-  }
-
-  private onFailure(error: any, fallback: string): void {
-    this.showLoading = false;
-    this.showError(error, fallback);
   }
 
   private showError(error: any, fallback: string): void {
@@ -317,8 +255,4 @@ export class SchedulerComponent extends BaseComponent implements OnInit {
     });
   }
 
-  private toLocalISOString(date: Date): string {
-    const offset = date.getTimezoneOffset() * 60000;
-    return new Date(date.getTime() - offset).toISOString().slice(0, 19);
-  }
 }

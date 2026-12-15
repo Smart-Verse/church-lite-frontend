@@ -5,11 +5,11 @@
     [ngClass]="{'ng-invalid ng-dirty': !isValid}"
     class="p-inputnumber"
     [pTooltip]="guidance"
-    inputId="minmaxfraction"
+    [inputId]="inputId ?? 'minmaxfraction'"
     mode="decimal"
     [disabled]="disabled"
-      [pAutoFocus]="focus"
-    [minFractionDigits]="2"
-    [maxFractionDigits]="5" />
-  <label id="">{{label}}</label>
+    [pAutoFocus]="focus"
+    [minFractionDigits]="integer ? 0 : 2"
+    [maxFractionDigits]="integer ? 0 : 5" />
+  <label [attr.for]="inputId">{{label}}</label>
 </p-floatLabel>

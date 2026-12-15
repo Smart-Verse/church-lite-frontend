@@ -15,7 +15,12 @@ export interface EventType {
 export interface Appointment {
   id?: string;
   eventsType: EventType;
-  userConfiguration: { id: string };
+  userConfiguration: { id: string } | null;
+  churchSpace?: {id: string; name: string} | null;
+  ministry?: {id: string; name: string} | null;
+  reserveAllSpaces?: boolean;
+  publicEvent?: boolean;
+  approvalStatus?: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED';
   initialDate: string;
   finalDate: string;
   local: string;
@@ -35,6 +40,10 @@ export class AppointmentsService {
     return this.http.get<{ contents: Appointment[] }>(
       'appointments?size=1000&offset=1&filter=&order=&displayFields=*'
     );
+  }
+
+  getAppointment(id: string): Observable<Appointment> {
+    return this.http.get<Appointment>(`appointments/${id}`);
   }
 
   getEventTypes(): Observable<{ contents: EventType[] }> {

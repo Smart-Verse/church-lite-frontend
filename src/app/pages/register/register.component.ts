@@ -183,6 +183,13 @@ export class RegisterComponent
   }
 
   private setBreadcrumb(): void {
+    if (this.configuration.view === 'churchSpaces') {
+      this.breadcrumbItems = [
+        {label: this.translateService.translate('scheduler'), routerLink: '/home/scheduler'},
+        {label: this.translateService.translate(this.configuration.header)},
+      ];
+      return;
+    }
     const financial = ['bank', 'cash', 'revenues', 'expenses', 'recurringFinancial'].includes(
       this.configuration.view,
     );

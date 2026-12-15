@@ -16,9 +16,11 @@ import {CrudService} from '../../shared/services/crud/crud.service';
 import {PostalCodeService} from '../../shared/services/address/postal-code.service';
 import {MemberPortalAccessService} from '../../services/member-portal/member-portal-access.service';
 
+import { MinistryTeamComponent } from '../../pages/schedules/ministry-team.component';
+
 @Component({
   selector: 'app-person-members',
-  imports: [SharedCommonModule, BreadcrumbModule],
+  imports: [MinistryTeamComponent, SharedCommonModule, BreadcrumbModule],
   providers: [ToastService, DatePipe, ImageUploadService, CrudService],
   templateUrl: './person.component.html',
   styleUrl: './person.component.scss',

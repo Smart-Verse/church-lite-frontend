@@ -1,41 +1,91 @@
-<main class="page">
-  <header>
-    <p-button icon="pi pi-arrow-left" [text]="true" [rounded]="true" ariaLabel="Voltar" (onClick)="back()"/>
-    <div><small>PORTAL DO MEMBRO</small><strong>Aprovação das finanças</strong></div>
-  </header>@if (loading) {
-  <section class="state"><i class="pi pi-spin pi-spinner"></i></section>
-} @else {
-  <section class="intro"><small>PARTICIPAÇÃO CONSULTIVA</small>
-    <h1>Sua opinião fortalece a transparência.</h1>
-    <p>O voto é anônimo e não interfere no fechamento ou na operação dos caixas.</p><span><i class="pi pi-shield"></i>A administração visualiza apenas o resultado consolidado.</span>
-  </section>@if (error) {
-    <div class="error">{{ error }}</div>
+<section class="entity-page">
+  <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/member'}" [model]="[{label:t.translate('portal_approvals')}]" />
+  </nav>
+  <header class="entity-page__header">
+    <div>
+      <h1>{{ t.translate('portal_approvals') }}</h1>
+      <p>{{ t.translate('portal_approvals_description') }}</p>
+    </div>
+  </header>
+
+  @if (loading) {
+    <app-loading [showLoading]="true" />
+  } @else {
+    <div class="entity-page__body portal-body">
+      @if (loadError) {
+        <section class="portal-panel portal-state" role="alert">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <p>{{ t.translate('portal_approvals_error') }}</p>
+          <p-button [label]="t.translate('portal_retry')" [outlined]="true" (onClick)="load()" />
+        </section>
+      } @else if (!enabled) {
+        <section class="portal-panel portal-state" role="status">
+          <span class="portal-icon"><i class="pi pi-lock" aria-hidden="true"></i></span>
+          <p>{{ t.translate('portal_approvals_disabled') }}</p>
+        </section>
+      } @else {
+        @if (voteError) {
+          <div class="portal-panel portal-note vote-error" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ t.translate(voteError) }}
+          </div>
+        }
+        @for (item of items; track item.id) {
+          <article class="portal-panel statement">
+            <header>
+              <div class="statement-title">
+                <h2>{{ item.title }}</h2>
+                @if (item.description) { <p class="portal-muted">{{ item.description }}</p> }
+              </div>
+              <span class="statement-status" [class.statement-status--open]="item.status === 'OPEN'">
+                {{ t.translate(item.status === 'OPEN' ? 'portal_vote_open' : 'portal_vote_closed') }}
+              </span>
+            </header>
+
+            <dl class="statement-totals">
+              <div><dt>{{ t.translate('financial_page_revenues') }}</dt><dd>{{ item.revenue | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</dd></div>
+              <div><dt>{{ t.translate('financial_page_expenses') }}</dt><dd>{{ item.expense | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</dd></div>
+              <div>
+                <dt>{{ t.translate('portal_vote_count') }}</dt>
+                <dd>
+                  {{ item.votes }}
+                  @if (item.votes > 0) {
+                    <small>· {{ item.approvalPercentage | number:'1.0-1':'pt-BR' }}% {{ t.translate('portal_vote_approval') }}</small>
+                  }
+                </dd>
+              </div>
+            </dl>
+            @if (item.cashClosings.length) {
+              <ul class="statement-closings" [attr.aria-label]="t.translate('portal_statement_closings')">
+                @for (cash of item.cashClosings; track cash.id) {
+                  <li><i class="pi pi-calendar" aria-hidden="true"></i>{{ cash.cash }} · <time>{{ cash.endDate | date:'dd/MM/yyyy' }}</time></li>
+                }
+              </ul>
+            }
+
+            @if (item.status === 'OPEN' && !item.alreadyVoted) {
+              <footer class="statement-footer">
+                <strong>{{ t.translate('portal_vote_question') }}</strong>
+                <div class="vote-actions">
+                  <p-button [label]="t.translate('portal_vote_against')" icon="pi pi-thumbs-down" severity="danger" [outlined]="true"
+                            [loading]="voting?.id === item.id && voting?.approved === false" [disabled]="!!voting" (onClick)="vote(item,false)" />
+                  <p-button [label]="t.translate('portal_vote_for')" icon="pi pi-thumbs-up" severity="success"
+                            [loading]="voting?.id === item.id && voting?.approved === true" [disabled]="!!voting" (onClick)="vote(item,true)" />
+                </div>
+              </footer>
+            } @else if (item.alreadyVoted) {
+              <div class="statement-footer portal-note" role="status">
+                <i class="pi pi-check-circle" aria-hidden="true"></i>{{ t.translate('portal_voted') }}
+              </div>
+            }
+          </article>
+        } @empty {
+          <section class="portal-panel portal-state">
+            <span class="portal-icon"><i class="pi pi-inbox" aria-hidden="true"></i></span>
+            <p>{{ t.translate('portal_no_votes') }}</p>
+          </section>
+        }
+      }
+    </div>
   }
-  <section class="list">@for (item of items; track item.id) {
-    <article>
-      <div class="top">
-        <div><span class="status">{{ item.status === 'OPEN' ? 'Votação aberta' : 'Votação encerrada' }}</span>
-          <h2>{{ item.title }}</h2>
-          <p>{{ item.description }}</p></div>
-        <strong class="percentage">{{ item.approvalPercentage|number:'1.0-1' }}%<small>aprovação</small></strong></div>
-      <div class="totals">
-        <span>Receitas <b>{{ item.revenue|currency:'BRL' }}</b></span><span>Despesas <b>{{ item.expense|currency:'BRL' }}</b></span><span>Participações <b>{{ item.votes }}</b></span>
-      </div>
-      <div class="closings">@for (cash of item.cashClosings; track cash.id) {
-        <span>{{ cash.cash }} · {{ cash.endDate|date:'dd/MM/yyyy' }}</span>
-      }</div>@if (item.status === 'OPEN' && !item.alreadyVoted) {
-      <div class="vote"><span>Você aprova esta prestação de contas?</span>
-        <div>
-          <p-button label="Não aprovo" icon="pi pi-thumbs-down" severity="danger" [outlined]="true"
-                    [loading]="voting===item.id" (onClick)="vote(item,false)"/>
-          <p-button label="Aprovo" icon="pi pi-thumbs-up" severity="success" [loading]="voting===item.id"
-                    (onClick)="vote(item,true)"/>
-        </div>
-      </div>
-    } @else if (item.alreadyVoted) {
-      <div class="voted"><i class="pi pi-check-circle"></i>Seu voto anônimo foi registrado.</div>
-    }</article>
-  } @empty {
-    <div class="state"><i class="pi pi-inbox"></i><strong>Nenhuma votação disponível.</strong></div>
-  }</section>
-}</main>
+</section>

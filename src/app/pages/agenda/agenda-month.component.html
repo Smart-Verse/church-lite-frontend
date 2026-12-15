@@ -1,0 +1,64 @@
+<section class="month">
+  <header>
+    <p-button [ariaLabel]="t.translate('agenda_previous')" icon="pi pi-chevron-left" [text]="true" (onClick)="move(-1)" />
+    <strong>{{ monthLabel() }}</strong>
+    <p-button [ariaLabel]="t.translate('agenda_next')" icon="pi pi-chevron-right" [text]="true" (onClick)="move(1)" />
+  </header>
+  <nav class="views" [attr.aria-label]="t.translate('agenda_view')">
+    <p-button size="small" [label]="t.translate('agenda_view_month')" [text]="view !== 'month'" (onClick)="changeView('month')" />
+    <p-button size="small" [label]="t.translate('agenda_view_week')" [text]="view !== 'week'" (onClick)="changeView('week')" />
+    <p-button size="small" [label]="t.translate('agenda_view_list')" [text]="view !== 'list'" (onClick)="changeView('list')" />
+    @if (view !== 'list') {
+      <label><input type="checkbox" [(ngModel)]="highlightFree" /> {{ t.translate('agenda_highlight_free') }}</label>
+    }
+  </nav>
+  @if (view !== 'list') {
+  <div class="calendar">
+    @for (weekday of weekdays; track $index) { <span class="weekday">{{ weekday }}</span> }
+    @for (day of view === 'week' ? week() : days(); track $index) {
+      @if (day) {
+        <button type="button" [class.free]="highlightFree && !day.events.length" [class.selected]="day.key === selected()"
+                [attr.aria-pressed]="day.key === selected()" (click)="select(day)">
+          <strong>{{ day.day }}</strong>
+          @for (event of day.events.slice(0, 2); track event.id) {
+            <span class="calendar-event" [style.--event-color]="event.eventTypeColor">{{ event.title }}</span>
+          }
+          @if (day.events.length > 2) { <small>+{{ day.events.length - 2 }}</small> }
+        </button>
+      } @else { <span aria-hidden="true"></span> }
+    }
+  </div>
+  }
+  <section class="event-list">
+    <header>
+      <h2>{{ t.translate('agenda_events') }}</h2>
+      @if (selected()) {
+        <p-button [label]="t.translate('agenda_show_month')" [text]="true" (onClick)="selectedChange.emit(null)" />
+      }
+    </header>
+    @for (event of dayEvents(); track event.id) {
+      <button type="button" class="event" [style.--event-color]="event.eventTypeColor" (click)="show(event)">
+        <strong>{{ event.title }}</strong>
+        <span>{{ event.initialDate | date:'dd/MM · HH:mm' }} – {{ event.finalDate | date:'HH:mm' }}</span>
+        <small>{{ event.reserveAllSpaces ? t.translate('agenda_all_spaces') : event.spaceName }}</small>
+      </button>
+    } @empty { <p class="empty">{{ t.translate('agenda_no_events') }}</p> }
+  </section>
+  @if (windows().length) {
+    <section class="windows">
+      <h2>{{ t.translate('agenda_public_windows') }}</h2>
+      @for (room of windows(); track room.space.id) {
+        <p><strong>{{ room.space.name }}</strong> · {{ room.free.join(', ') || t.translate('agenda_no_windows') }}</p>
+      }
+    </section>
+  }
+</section>
+<p-dialog [(visible)]="detailsOpen" [modal]="true" [style]="{width:'min(92vw, 28rem)'}" [header]="detail?.title ?? ''">
+  @if (detail; as event) {
+    <div class="detail" [style.--event-color]="event.eventTypeColor">
+      <p><strong>{{ event.initialDate | date:'dd/MM/yyyy · HH:mm' }} – {{ event.finalDate | date:'dd/MM/yyyy · HH:mm' }}</strong></p>
+      <p>{{ event.reserveAllSpaces ? t.translate('agenda_all_spaces') : event.spaceName }} {{ event.ministryName }}</p>
+      @if (event.description) { <p>{{ event.description }}</p> }
+    </div>
+  }
+</p-dialog>

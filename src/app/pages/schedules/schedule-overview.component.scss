@@ -1,0 +1,10 @@
+@use 'schedule-page';
+.ministry-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.85rem; }
+.ministry { border-inline-start:.25rem solid var(--ministry-color,var(--p-primary-color)); background:var(--p-form-field-background); }
+
+.schedule-toolbar .schedule-actions { flex: 1 1 28rem; justify-content: flex-end; }
+.schedule-toolbar .schedule-actions > * { flex: 1 1 12rem; max-width: 22rem; min-width: 0; }
+
+@media (max-width: 540px) {
+  .schedule-toolbar .schedule-actions > * { flex-basis: 100%; max-width: none; }
+}

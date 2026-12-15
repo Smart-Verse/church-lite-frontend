@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { TranslateService } from '../../services/translate/translate.service';
 import { LoadingComponent } from './loading.component';
 
 describe('LoadingComponent', () => {
@@ -8,7 +9,8 @@ describe('LoadingComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [LoadingComponent]
+      imports: [LoadingComponent],
+      providers: [{provide: TranslateService, useValue: {translate: () => 'Carregando…'}}]
     })
     .compileComponents();
     

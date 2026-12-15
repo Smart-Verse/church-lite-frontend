@@ -9,8 +9,14 @@
       <h1>{{ translateService.translate('scheduler') }}</h1>
       <p>{{ translateService.translate('scheduler_page_description') }}</p>
     </div>
-    <p-button icon="pi pi-plus" [label]="translateService.translate('scheduler_new_appointment')"
-              (onClick)="newAppointment()"/>
+    <div class="scheduler__actions">
+      <p-button routerLink="/home/agenda-approvals" [outlined]="true" icon="pi pi-check-square"
+                [label]="agenda?.isAgendaApprover
+                  ? translateService.translate('agenda_approvals') + ' (' + agenda?.pendingCount + ')'
+                  : translateService.translate('agenda_my_requests')" />
+      <p-button icon="pi pi-plus" [label]="translateService.translate('agenda_request')"
+                (onClick)="newAppointment()"/>
+    </div>
   </header>
 
   <div class="scheduler__overview">
@@ -37,6 +43,16 @@
     </div>
   </div>
 
+  @if (agenda; as board) {
+    @if (board.spaces.length) {
+      <div class="scheduler__space">
+        <app-dropdown [label]="translateService.translate('agenda_space')" [options]="board.spaces"
+                      optionLabel="name" optionValue="id" [ngModel]="selectedSpace" (ngModelChange)="filterSpace($event)" />
+      </div>
+    } @else {
+      <a routerLink="/home/register/churchSpaces">{{ translateService.translate('agenda_manage_spaces') }}</a>
+    }
+  }
   <main class="scheduler__calendar scheduler__calendar--daypilot">
     <div class="scheduler__calendar-toolbar">
       <div class="scheduler__navigation">

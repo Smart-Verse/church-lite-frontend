@@ -1,0 +1,12 @@
+@use 'schedule-page';
+
+.personal-details {
+  display: grid;
+  gap: .85rem;
+  min-width: 0;
+}
+
+.schedule-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,57 @@
+@use '../../shared/styles/entity-page';
+
+.schedule-body {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+  min-width: 0;
+}
+
+.schedule-card--empty {
+  justify-items: center;
+  text-align: center;
+  padding-block: 3rem;
+}
+
+.schedule-card--empty i { font-size: 1.5rem; }
+.page-title,.schedule-actions,.month-nav { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+.page-title { justify-content:space-between; }
+h2,h3,p { margin:0; }
+h2 { font-size:1.12rem; }
+h3 { font-size:1rem; }
+.schedule-card { border:1px solid var(--p-content-border-color); border-radius:.85rem; background:var(--p-content-background);
+  padding:clamp(1rem, 2.5vw, 1.5rem); min-width:0; display:grid; gap:.85rem; }
+.muted,small { color:var(--p-text-muted-color); }
+.error { color:var(--p-red-500); }
+.status { border-radius:1rem; padding:.25rem .55rem; font-size:.77rem; background:var(--p-content-hover-background); }
+.status[data-status="CONFIRMED"],.status[data-status="APPROVED"] { color:var(--p-green-500); }
+.status[data-status="DECLINED"],.status[data-status="REJECTED"] { color:var(--p-red-500); }
+.status[data-status="PENDING"],.status[data-status^="PENDING_"] { color:var(--p-amber-500); }
+.status[data-status="SWAP_REQUESTED"] { color:var(--p-blue-500); }
+.schedule-fields { display:grid; gap:1.35rem; padding-block:.65rem; }
+.rows { display:grid; gap:.35rem; }
+.row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.55rem;
+  padding:.55rem 0; border-bottom:1px solid var(--p-content-border-color); }
+.avatar { display:grid; place-items:center; background:var(--p-content-hover-background); color:var(--p-primary-color);
+  inline-size:2rem; block-size:2rem; border-radius:50%; overflow:hidden; flex:none; }
+.avatar img { width:100%; height:100%; object-fit:cover; }
+a:not(.p-button) { color:var(--p-primary-color); }
+
+.schedule-tabs {
+  padding-bottom: .75rem;
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+
+.schedule-toolbar {
+  padding-top: 1.15rem;
+}
+
+.schedule-toolbar .page-title {
+  align-items: end;
+}
+
+@media (max-width: 768px) {
+  .entity-page__actions > :only-child {
+    grid-column: 1 / -1;
+  }
+}

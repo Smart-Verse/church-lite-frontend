@@ -1,0 +1,116 @@
+@if (embedded()) {
+  @if (error && !detailsOpen) { <p role="alert" class="error">{{ t.translate(error) }}</p> }
+  <ng-container *ngTemplateOutlet="personalBoard" />
+} @else {
+  <section class="entity-page">
+    <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+      <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/member'}"
+                    [model]="[{label:t.translate('schedule_mine')}]" />
+    </nav>
+    <header class="entity-page__header">
+      <div>
+        <h1>{{ t.translate('schedule_mine') }}</h1>
+        <p>{{ t.translate('schedule_mine_description') }}</p>
+      </div>
+      @if (canManage) {
+        <div class="entity-page__actions">
+          <p-button [routerLink]="'/member/schedules/manage'" icon="pi pi-calendar" [outlined]="true"
+                    [label]="t.translate('schedule_manage')" />
+        </div>
+      }
+    </header>
+    <main class="entity-page__body schedule-body">
+      <nav class="schedule-actions schedule-tabs">
+        <p-button [label]="t.translate('schedule_mine')" [outlined]="tab !== 'mine'" (onClick)="tab = 'mine'" />
+        <p-button [label]="t.translate('schedule_swaps')" [outlined]="tab !== 'swaps'" (onClick)="tab = 'swaps'" />
+        <p-button [label]="t.translate('schedule_unavailable')" [outlined]="tab !== 'unavailable'" (onClick)="tab = 'unavailable'" />
+      </nav>
+      @if (error && !detailsOpen) { <p role="alert" class="error">{{ t.translate(error) }}</p> }
+      @if (tab === 'mine') {
+        <ng-container *ngTemplateOutlet="personalBoard" />
+      } @else if (tab === 'swaps') { <app-schedule-swaps /> }
+      @else {
+        <section class="schedule-card">
+          <header class="page-title"><h2>{{ t.translate('schedule_unavailable') }}</h2>
+            <p-button icon="pi pi-plus" [label]="t.translate('schedule_block_dates')" (onClick)="editBlock()" />
+          </header>
+          @for (item of unavailable; track item.id) {
+            <div class="row">
+              <div><strong>{{ item.startDate | date:'dd/MM/yyyy' }} – {{ item.endDate | date:'dd/MM/yyyy' }}</strong>
+                @if (item.reason) { <br><small>{{ item.reason }}</small> }
+              </div>
+              <div class="schedule-actions">
+                <p-button icon="pi pi-pencil" [ariaLabel]="t.translate('schedule_edit_block')" [text]="true" (onClick)="editBlock(item)" />
+                <p-button icon="pi pi-times" [ariaLabel]="t.translate('schedule_remove')" [text]="true" [disabled]="busy" (onClick)="removeBlock(item)" />
+              </div>
+            </div>
+          } @empty { <p class="muted">{{ t.translate('schedule_no_blocks') }}</p> }
+        </section>
+      }
+    </main>
+  </section>
+}
+
+<ng-template #personalBoard>
+  <app-schedule-week [week]="week" [cards]="cards" [loading]="loadingSchedules" emptyLabel="schedule_personal_empty_week"
+                     (weekChange)="week = $event" (cardOpen)="openDetails($event)" />
+</ng-template>
+
+<p-drawer [(visible)]="detailsOpen" position="right" [style]="{width:'min(100vw, 560px)'}"
+          [header]="t.translate('schedule_details')"
+          [pt]="{root: {role: 'dialog', 'aria-modal': true, 'aria-label': t.translate('schedule_details')}}">
+  @if (detail; as schedule) {
+    <section class="personal-details">
+      @if (error) { <p role="alert" class="error">{{ t.translate(error) }}</p> }
+      <h2>{{ schedule.event.title }}</h2>
+      <p class="muted">
+        {{ schedule.event.initialDate | date:'dd/MM/yyyy · HH:mm' }} – {{ schedule.event.finalDate | date:'HH:mm' }}
+        @if (schedule.event.spaceName) { · {{ schedule.event.spaceName }} }
+      </p>
+      <strong>{{ schedule.ministry.name }}</strong>
+      @if (schedule.arrivalTime) { <small>{{ t.translate('schedule_arrival') }} {{ schedule.arrivalTime }}</small> }
+      @if (schedule.notes) { <p class="schedule-notes">{{ schedule.notes }}</p> }
+      @for (assignment of schedule.assignments; track assignment.id) {
+        <div class="row">
+          <span>{{ assignment.skillName }}</span>
+          <span class="status" [attr.data-status]="assignment.replaced ? null : assignment.status">
+            {{ t.translate(assignment.replaced ? 'schedule_replaced' : 'schedule_response_' + assignment.status.toLowerCase()) }}
+          </span>
+        </div>
+        @if (future(schedule) && !assignment.replaced) {
+          <div class="schedule-actions">
+            @if (assignment.status === 'PENDING') {
+              <p-button icon="pi pi-check" [label]="t.translate('schedule_confirm')" severity="success" [disabled]="busy || loadingSchedules" (onClick)="confirm(assignment)" />
+              <p-button [label]="t.translate('schedule_decline')" [text]="true" [disabled]="busy || loadingSchedules" (onClick)="editResponse(assignment, 'decline')" />
+            }
+            @if (assignment.status === 'PENDING' || assignment.status === 'CONFIRMED') {
+              <p-button icon="pi pi-arrow-right-arrow-left" [label]="t.translate('schedule_request_swap')" [outlined]="true"
+                        [disabled]="busy || loadingSchedules" (onClick)="editResponse(assignment, 'swap')" />
+            }
+          </div>
+        }
+      }
+    </section>
+  }
+</p-drawer>
+
+<p-dialog [(visible)]="open" (onHide)="returnToDetails()" [modal]="true" [style]="{width:'min(92vw, 29rem)'}"
+          [header]="t.translate(action === 'block' ? 'schedule_block_dates' : action === 'swap' ? 'schedule_request_swap' : 'schedule_decline')">
+  <div class="schedule-fields">
+    @if (action === 'block') {
+      <app-input-date [label]="t.translate('agenda_start')" [(ngModel)]="start" />
+      <app-input-date [label]="t.translate('agenda_end')" [(ngModel)]="end" />
+    }
+    @if (action === 'swap') {
+      <app-dropdown [label]="t.translate('schedule_replacement')" [options]="candidates"
+                    optionLabel="name" optionValue="id" [(ngModel)]="target" />
+      <small>{{ t.translate('schedule_direct_swap_hint') }}</small>
+    }
+    <app-input-text fieldType="input-text-area" [label]="t.translate('agenda_reason')" [maxLength]="500" [(ngModel)]="reason" />
+    @if (dialogError) { <p class="error" role="alert">{{ t.translate(dialogError) }}</p> }
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button [label]="t.translate('common_action_save')" [disabled]="busy || action === 'decline' && !reason.trim()"
+              (onClick)="submit()" />
+  </ng-template>
+</p-dialog>

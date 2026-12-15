@@ -1,3 +1,5 @@
+import { registerLocaleData } from '@angular/common';
+import localePt from '@angular/common/locales/pt';
 import { APP_INITIALIZER, ApplicationConfig } from '@angular/core';
 import {provideRouter, withHashLocation, withRouterConfig} from '@angular/router';
 
@@ -12,6 +14,8 @@ import Aura from '@primeuix/themes/aura';
 import { definePreset } from '@primeuix/themes';
 import { authInterceptor } from './config/interceptor/auth-interceptor';
 import { MessageService } from 'primeng/api';
+
+registerLocaleData(localePt, 'pt-BR');
 
 const ChurchLitePreset = definePreset(Aura, {
   semantic: {

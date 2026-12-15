@@ -4,13 +4,15 @@
                              tooltipPosition="right" (click)="toggleCollapsed()"><i class="pi pi-heart-fill"></i></span>
       <div><strong>Smart Church</strong><small>Portal do membro</small></div>
     </div>
-    <nav aria-label="Navegação do Portal do Membro">@for (item of items; track item.route) {
+    <nav aria-label="Navegação do Portal do Membro">@for (item of visibleItems; track item.route) {
       <a [routerLink]="item.route" routerLinkActive="active" [routerLinkActiveOptions]="{exact:item.exact}"
          [pTooltip]="collapsed?item.label:''" tooltipPosition="right"><i
-        [class]="item.icon"></i><span>{{ item.label }}</span></a>
+        [class]="item.icon" aria-hidden="true"></i><span>{{ item.label }}</span></a>
     } @if (showSocialNeeds) {
       <a routerLink="/member/social-needs" routerLinkActive="active" [pTooltip]="collapsed ? t.translate('stock_social') : ''"
         tooltipPosition="right"><i class="pi pi-heart"></i><span>{{ t.translate('stock_social') }}</span></a>
+    } @if (hasMinistries) {
+      <a routerLink="/member/ministries" routerLinkActive="active"><i class="pi pi-users"></i><span>{{ t.translate('team_my_ministries') }}</span></a>
     }</nav>
     <footer><a routerLink="/member/profile" routerLinkActive="active" [pTooltip]="collapsed?'Meu perfil':''"
                tooltipPosition="right"><i class="pi pi-user"></i><span>Meu perfil</span></a>@if (canSwitchToStaff) {
@@ -31,9 +33,9 @@
     <router-outlet/>
   </main>
   <nav class="mobile-nav" aria-label="Navegação do Portal do Membro">
-    @for (item of items.slice(0, 4); track item.route) {
+    @for (item of mobileItems; track item.route) {
       <a [routerLink]="item.route" routerLinkActive="active" [routerLinkActiveOptions]="{exact:item.exact}">
-        <i [class]="item.icon"></i><span>{{ item.label }}</span>
+        <i [class]="item.icon" aria-hidden="true"></i><span>{{ item.label }}</span>
       </a>
     }
     <button type="button" [attr.aria-expanded]="moreVisible" (click)="moreVisible = true">
@@ -47,12 +49,16 @@
     @if (showSocialNeeds) {
       <a routerLink="/member/social-needs" (click)="moreVisible = false"><i class="pi pi-heart"></i>{{ t.translate('stock_social') }}</a>
     }
-    @for (item of items.slice(4); track item.route) {
-      <a [routerLink]="item.route" (click)="moreVisible = false"><i [class]="item.icon"></i>{{ item.label }}</a>
+    @for (item of moreItems; track item.route) {
+      <a [routerLink]="item.route" (click)="moreVisible = false"><i [class]="item.icon" aria-hidden="true"></i>{{ item.label }}</a>
+    }
+    @if (hasMinistries) {
+      <a routerLink="/member/ministries" (click)="moreVisible = false"><i class="pi pi-users"></i>{{ t.translate('team_my_ministries') }}</a>
     }
     <a routerLink="/member/profile" (click)="moreVisible = false"><i class="pi pi-user"></i>{{ t.translate('stock_member_profile') }}</a>
     @if (canSwitchToStaff) {
       <button type="button" (click)="moreVisible = false; switchToStaff()"><i class="pi pi-briefcase"></i>{{ t.translate('stock_member_staff') }}</button>
     }
+    <button type="button" (click)="moreVisible = false; logout()"><i class="pi pi-sign-out"></i>{{ t.translate('agenda_sign_out') }}</button>
   </div>
 </p-drawer>

@@ -1,0 +1,168 @@
+<section class="entity-page">
+  <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:approvalDesk ? '/home/dashboard' : '/member/feed'}"
+                  [model]="approvalDesk ? [
+                    {label:t.translate('scheduler'),routerLink:'/home/scheduler'},
+                    {label:t.translate('agenda_approvals')}
+                  ] : [{label:t.translate('agenda_title')}]" />
+  </nav>
+
+  <header class="entity-page__header">
+    <div>
+      <h1>{{ t.translate(approvalDesk ? 'agenda_approvals' : 'agenda_title') }}</h1>
+      <p>{{ t.translate(approvalDesk ? 'agenda_approvals_description' : 'scheduler_page_description') }}</p>
+    </div>
+    <div class="entity-page__actions">
+      @if (approvalDesk) {
+        <p-button routerLink="/home/agenda-settings" icon="pi pi-cog" [outlined]="true"
+                  [label]="t.translate('agenda_settings')" />
+      } @else {
+        @if (board?.publicToken) {
+          <p-button icon="pi pi-copy" [outlined]="true" [label]="t.translate('agenda_copy_link')" (onClick)="copyPublicLink()" />
+        }
+        @if (board?.isMinistryLeader || board?.isAgendaApprover) {
+          <p-button icon="pi pi-plus" [label]="t.translate('agenda_request')" (onClick)="openRequest()" />
+        }
+      }
+    </div>
+  </header>
+
+  <app-loading [showLoading]="loading" />
+  <main class="entity-page__body agenda-body">
+    @if (copied) { <small role="status">{{ t.translate('agenda_link_copied') }}</small> }
+    @if (error) { <p class="error" role="alert">{{ t.translate(error) }}</p> }
+    @if (board && (!approvalDesk || board.isAgendaApprover)) {
+      <nav class="tabs" [attr.aria-label]="t.translate('agenda_title')">
+        @if (!approvalDesk) {
+          <p-button [label]="t.translate('agenda_events')" [outlined]="tab !== 'events'" (onClick)="showTab('events')" />
+        }
+        @if (board.isAgendaApprover) {
+          <p-button [label]="t.translate('agenda_approvals') + ' (' + board.pendingCount + ')'"
+                    [outlined]="tab !== 'pending'" (onClick)="showTab('pending')" />
+        }
+        @if (approvalDesk || board.isMinistryLeader || board.isAgendaApprover) {
+          <p-button [label]="t.translate('agenda_my_requests')" [outlined]="tab !== 'mine'" (onClick)="showTab('mine')" />
+        }
+      </nav>
+    }
+    @if (tab === 'events' && board) {
+      @if (board.spaces.length) {
+        <div class="space-filter">
+          <app-dropdown [label]="t.translate('agenda_space')" [options]="board.spaces" optionLabel="name" optionValue="id"
+                        [ngModel]="space" (ngModelChange)="space = $event; load()" />
+        </div>
+      }
+      <app-agenda-month [month]="month" (monthChange)="chooseMonth($event)" [events]="board.events" [spaces]="board.spaces" [selectedSpace]="space"
+                       [(selected)]="selected" [canRequest]="board.isMinistryLeader || board.isAgendaApprover"
+                       (requestDay)="openRequest($event)" />
+    }
+
+    @if (board && (tab === 'mine' || tab === 'pending' && board.isAgendaApprover)) {
+      <div class="requests">
+        @for (item of tab === 'mine' ? requests : pending; track item.id) {
+          <article class="agenda-card">
+            <header>
+              <div>
+                <h2>{{ item.event.title }}</h2>
+                <p>{{ item.event.ministryName }} {{ item.event.reserveAllSpaces ? t.translate('agenda_all_spaces') : item.event.spaceName }}</p>
+                @if (item.requester && tab === 'pending') { <small>{{ item.requester }}</small> }
+              </div>
+              <span class="status" [attr.data-status]="item.approvalStatus">{{ t.translate('agenda_status_' + item.approvalStatus.toLowerCase()) }}</span>
+            </header>
+            <p>{{ item.event.initialDate | date:'dd/MM/yyyy · HH:mm' }} – {{ item.event.finalDate | date:'HH:mm' }}</p>
+            @if (item.occurrences.length > 1) {
+              <details><summary>{{ t.translate('agenda_all_dates') }} ({{ item.occurrences.length }})</summary>
+                <ul>@for (event of item.occurrences; track event.id) { <li>{{ event.initialDate | date:'dd/MM/yyyy · HH:mm' }}</li> }</ul>
+              </details>
+            }
+            @if (item.event.description) { <p class="description">{{ item.event.description }}</p> }
+            @if (item.rejectionReason) { <p class="error">{{ item.rejectionReason }}</p> }
+            @if (item.conflict) { <p class="error">{{ t.translate('agenda_space_conflict') }}</p> }
+            <footer>
+              @if (tab === 'pending') {
+                <p-button [label]="t.translate('agenda_reject')" severity="danger" [outlined]="true" [disabled]="busy" (onClick)="review(item, false)" />
+                <p-button [label]="t.translate('agenda_approve')" icon="pi pi-check" [disabled]="busy || item.conflict" (onClick)="review(item, true)" />
+              } @else if (item.approvalStatus === 'PENDING_APPROVAL') {
+                <p-button [label]="t.translate('agenda_cancel_request')" [outlined]="true" [disabled]="busy" (onClick)="cancel(item)" />
+              }
+            </footer>
+          </article>
+        } @empty {
+          <div class="empty agenda-card">
+            <i class="pi pi-inbox" aria-hidden="true"></i>
+            <p>{{ t.translate('agenda_no_requests') }}</p>
+          </div>
+        }
+      </div>
+    }
+  </main>
+</section>
+
+<p-drawer [(visible)]="requestOpen" position="right" [style]="{width:'min(100vw, 520px)'}"
+          [header]="t.translate('agenda_request')" (onHide)="check()">
+  <div class="drawer-fields">
+    <app-dropdown [label]="t.translate('agenda_ministry')" [options]="board?.ledMinistries ?? []" optionLabel="name" optionValue="id"
+                  [ngModel]="ministry" (ngModelChange)="ministry = $event; check()" />
+    <app-dropdown [label]="t.translate('agenda_event_type')" [options]="board?.eventTypes ?? []" optionLabel="name" optionValue="id"
+                  [ngModel]="eventType" (ngModelChange)="eventType = $event; check()" />
+    @if (!reserveAll) {
+      @if (board?.spaces?.length) {
+        <app-dropdown [label]="t.translate('agenda_space')" [options]="board?.spaces ?? []" optionLabel="name" optionValue="id"
+                      [ngModel]="requestSpace" (ngModelChange)="requestSpace = $event; check()" />
+      } @else {
+        <p class="empty">{{ t.translate('agenda_no_registered_spaces') }}</p>
+      }
+    }
+    <div class="agenda-option">
+      <p-toggleswitch inputId="agenda-reserve-all" [ngModel]="reserveAll" (ngModelChange)="reserveAll = $event; check()" />
+      <label for="agenda-reserve-all">{{ t.translate('agenda_all_spaces') }}</label>
+    </div>
+    <div class="agenda-option">
+      <p-toggleswitch inputId="agenda-public-event" [(ngModel)]="publicEvent" />
+      <label for="agenda-public-event">{{ t.translate('agenda_public_event') }}</label>
+    </div>
+    <div class="two-fields">
+      <app-input-date [label]="t.translate('agenda_start')" [showTime]="true" [ngModel]="initial" (ngModelChange)="initial = $event; check()" />
+      <app-input-date [label]="t.translate('agenda_end')" [showTime]="true" [ngModel]="final" (ngModelChange)="final = $event; check()" />
+    </div>
+    <app-input-text [label]="t.translate('common_description')" fieldType="input-text-area" [maxLength]="255" [(ngModel)]="description" />
+    <div class="agenda-option">
+      <p-toggleswitch inputId="agenda-recurring" [ngModel]="recurring" (ngModelChange)="recurring = $event; check()" />
+      <label for="agenda-recurring">{{ t.translate('agenda_weekly') }}</label>
+    </div>
+    @if (recurring) {
+      <div class="tabs">
+        @for (day of weekdays; track day.value) {
+          <button type="button" class="weekday" [class.active]="days.includes(day.value)" [attr.aria-pressed]="days.includes(day.value)" (click)="toggleDay(day.value)">{{ day.label }}</button>
+        }
+      </div>
+      <app-input-date [label]="t.translate('agenda_recurrence_end')" [ngModel]="until" (ngModelChange)="until = $event; check()" />
+    }
+    @if (checking) { <p role="status">{{ t.translate('agenda_checking') }}</p> }
+    @if (draftError) { <p class="error" role="alert">{{ t.translate(draftError) }}</p> }
+    @if (occurrences) {
+      <p role="status">{{ t.translate('agenda_occurrences') }} {{ occurrences }}</p>
+      @if (!conflicts.length) { <p role="status">{{ t.translate('agenda_space_free') }}</p> }
+      @for (conflict of conflicts; track $index) {
+        <p [class.error]="!conflict.pending" role="status">
+          {{ conflict.requestedStart | date:'dd/MM HH:mm' }} ·
+          {{ t.translate(conflict.pending ? 'agenda_pending_conflict' : 'agenda_space_conflict') }}
+          {{ conflict.event?.title }}
+        </p>
+      }
+    }
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button [label]="t.translate('common_action_cancel')" [text]="true" (onClick)="requestOpen = false" />
+    <p-button [label]="t.translate('agenda_send')" icon="pi pi-check"
+              [disabled]="busy || !canSend" [loading]="busy" (onClick)="send()" />
+  </ng-template>
+</p-drawer>
+
+<p-dialog [(visible)]="rejectOpen" [modal]="true" [style]="{width:'min(92vw, 26rem)'}" [header]="t.translate('agenda_reject')">
+  <app-input-text [label]="t.translate('agenda_reason')" fieldType="input-text-area" [maxLength]="500" [(ngModel)]="reason" />
+  @if (error) { <p class="error" role="alert">{{ t.translate(error) }}</p> }
+  <ng-template pTemplate="footer">
+    <p-button [label]="t.translate('agenda_reject')" severity="danger" [disabled]="busy || !reason.trim()" (onClick)="submitRejection()" />
+  </ng-template>
+</p-dialog>

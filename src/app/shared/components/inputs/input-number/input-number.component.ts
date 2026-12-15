@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import {FloatLabelModule} from "primeng/floatlabel";
 import {FormsModule, NG_VALUE_ACCESSOR, ReactiveFormsModule} from "@angular/forms";
 import {CommonModule} from "@angular/common";
@@ -30,6 +30,7 @@ import {AutoCompleteModule} from "primeng/autocomplete";
     templateUrl: './input-number.component.html',
     styleUrl: './input-number.component.scss'
 })
-export class InputNumberComponent extends AppControlValueAccessor{
-
+export class InputNumberComponent extends AppControlValueAccessor {
+  @Input() inputId?: string;
+  @Input() integer = false;
 }

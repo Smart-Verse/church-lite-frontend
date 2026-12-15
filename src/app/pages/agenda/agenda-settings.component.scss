@@ -1,0 +1,79 @@
+@use '../../shared/styles/entity-page';
+
+.settings-body {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+.settings-card {
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: .85rem;
+  background: var(--p-content-background);
+}
+
+.entity-section h2 {
+  margin-bottom: 1.5rem;
+}
+
+.approver-fields {
+  align-items: end;
+  gap: 1rem;
+  margin: 1.75rem 0 1rem;
+}
+
+.switch-row, .approver-name, .link-row, .approvers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
+
+.switch-row {
+  flex-wrap: nowrap;
+}
+
+.link-row {
+  margin-top: 1rem;
+}
+
+.link-row a {
+  color: var(--p-primary-color);
+  overflow-wrap: anywhere;
+}
+
+.approvers {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.approvers li {
+  justify-content: space-between;
+  padding: .75rem 0;
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+
+.approvers li:last-child {
+  border-bottom: 0;
+}
+
+.approver-name i {
+  color: var(--p-primary-color);
+}
+
+.muted {
+  color: var(--p-text-muted-color);
+}
+
+.error {
+  color: var(--p-red-500);
+}
+
+@media (max-width: 768px) {
+  .entity-page__actions > :only-child {
+    grid-column: 1 / -1;
+  }
+}

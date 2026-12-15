@@ -1,0 +1,139 @@
+<section class="entity-page">
+  <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:staff ? '/home/dashboard' : '/member'}"
+                  [model]="[{label:t.translate('schedule_manage')}]" />
+  </nav>
+  <header class="entity-page__header">
+    <div>
+      <h1>{{ t.translate('schedule_manage') }}</h1>
+      <p>{{ t.translate('schedule_manage_description') }}</p>
+    </div>
+    <div class="entity-page__actions">
+      <p-button [routerLink]="staff ? '/home/schedules/overview' : '/member/schedules/overview'" icon="pi pi-calendar" [outlined]="true"
+                [label]="t.translate('schedule_overview')" />
+    </div>
+  </header>
+  <main class="entity-page__body schedule-body">
+    <nav class="schedule-actions schedule-tabs">
+      <p-button [label]="t.translate('schedule_manage')" [outlined]="section !== 'board'" (onClick)="section = 'board'" />
+      <p-button [label]="t.translate('schedule_mine')" [outlined]="section !== 'mine'" (onClick)="section = 'mine'" />
+      <p-button [label]="t.translate('schedule_swaps')" [outlined]="section !== 'swaps'" (onClick)="section = 'swaps'" />
+    </nav>
+    @if (error && panel === null) { <p role="alert" class="error">{{ t.translate(error) }}</p> }
+    @if (section === 'swaps') {
+      <app-schedule-swaps [managersOnly]="true" />
+    } @else if (section === 'mine') {
+      <app-member-schedules [embedded]="true" />
+    } @else {
+      <div class="schedule-card schedule-toolbar">
+        <div class="page-title">
+          <app-dropdown [label]="t.translate('agenda_ministry')" [options]="ministries" optionLabel="name" optionValue="id"
+                        [ngModel]="ministryId" (ngModelChange)="selectMinistry($event)" />
+          @if (ministryId) {
+            <p-button icon="pi pi-users" [outlined]="true" [label]="t.translate('team_title')"
+                      [routerLink]="staff ? ['/home/ministries', ministryId, 'team'] : ['/member/ministries', ministryId]" />
+          }
+        </div>
+      </div>
+      <app-schedule-week [week]="week" [cards]="cards" [loading]="loading"
+                         (weekChange)="selectWeek($event)" (cardOpen)="openEvent($event)" />
+    }
+  </main>
+</section>
+
+<p-drawer [visible]="panel === 'details'" (visibleChange)="closePanel('details', $event)"
+          position="right" [style]="{width:'min(100vw, 560px)'}" [header]="t.translate('schedule_details')"
+          [pt]="{root: {role: 'dialog', 'aria-modal': true, 'aria-label': t.translate('schedule_details')}}">
+  @if (selected; as event) {
+    <section class="details-content">
+      @if (error) { <p class="error" role="alert">{{ t.translate(error) }}</p> }
+      <header class="page-title">
+        <h2>{{ event.title }}</h2>
+        @if (schedule) {
+          <span class="status" [attr.data-status]="schedule.status">{{ t.translate('schedule_state_' + schedule.status.toLowerCase()) }}</span>
+        }
+      </header>
+      <small>{{ event.initialDate | date:'dd/MM · HH:mm' }} – {{ event.finalDate | date:'HH:mm' }}
+        @if (event.spaceName) { · {{ event.spaceName }} }
+      </small>
+      @if (!past && schedule?.status !== 'CANCELLED') {
+        <div class="schedule-fields editor-fields">
+          <label class="time">{{ t.translate('schedule_arrival') }} <input type="time" [(ngModel)]="arrival" /></label>
+          <app-input-text fieldType="input-text-area" [label]="t.translate('schedule_notes')" [maxLength]="1000" [(ngModel)]="notes" />
+        </div>
+        <div class="schedule-actions">
+          <p-button [label]="t.translate('common_action_save')" [outlined]="true" [disabled]="busy || loading" (onClick)="save()" />
+          @if (schedule?.status === 'DRAFT') {
+            <p-button icon="pi pi-send" [label]="t.translate('schedule_publish')" [disabled]="busy || loading || !schedule?.assignments?.length" (onClick)="publish()" />
+          }
+        </div>
+      }
+      <h3>{{ t.translate('schedule_volunteers') }}</h3>
+      @for (assignment of schedule?.assignments ?? []; track assignment.id) {
+        <div class="row">
+          <div class="schedule-actions"><app-schedule-avatar [name]="assignment.memberName" [image]="assignment.image" />
+            <div><strong>{{ assignment.memberName }}</strong><br><small>{{ assignment.skillName }}</small></div>
+          </div>
+          <div class="schedule-actions">
+            <span class="status" [attr.data-status]="assignment.replaced ? null : assignment.status" [title]="assignment.declineReason ?? ''">
+              {{ t.translate(assignment.replaced ? 'schedule_replaced' : 'schedule_response_' + assignment.status.toLowerCase()) }}
+            </span>
+            @if (!past && schedule?.status !== 'CANCELLED') {
+              @if (assignment.status === 'DECLINED' && !assignment.replaced) {
+                <p-button icon="pi pi-arrow-right-arrow-left" [text]="true" [ariaLabel]="t.translate('schedule_replace')" [disabled]="busy || loading"
+                          (onClick)="openPicker(assignment.skillId ?? null, assignment.id)" />
+              }
+              <p-button icon="pi pi-times" [text]="true" [ariaLabel]="t.translate('schedule_remove')" [disabled]="busy || loading"
+                        (onClick)="remove(assignment.id)" />
+            }
+          </div>
+          @if (assignment.declineReason) { <small class="error">{{ assignment.declineReason }}</small> }
+        </div>
+      }
+      @if (!past && schedule?.status !== 'CANCELLED') {
+        <div class="schedule-actions">
+          <p-button icon="pi pi-plus" [label]="t.translate('schedule_assign')" [disabled]="busy || loading" (onClick)="openPicker()" />
+          @for (skill of skills; track skill.id) {
+            <p-button icon="pi pi-plus" [label]="skill.name" [outlined]="true" [disabled]="busy || loading" (onClick)="openPicker(skill.id)" />
+          }
+        </div>
+      }
+    </section>
+  }
+</p-drawer>
+
+<p-drawer [visible]="panel === 'volunteers'" (visibleChange)="closePanel('volunteers', $event)"
+          position="left" [style]="{width:'min(100vw, 520px)'}" [header]="t.translate('schedule_select_volunteer')"
+          [pt]="{root: {role: 'dialog', 'aria-modal': true, 'aria-label': t.translate('schedule_select_volunteer')}}">
+  <div class="schedule-fields">
+    <app-dropdown [options]="skills" optionLabel="name" optionValue="id" [label]="t.translate('team_skills')" [disabled]="!!replaces"
+                  [ngModel]="skillId" (ngModelChange)="skillId = $event; findCandidates()" />
+    <app-input-text [label]="t.translate('schedule_search_name')" [(ngModel)]="query" />
+  </div>
+  @if (pickerError) { <p class="error" role="alert">{{ t.translate(pickerError) }} {{ conflict?.conflictMinistryName }} {{ conflict?.conflictSkillName }}</p> }
+  @if (finding) { <p role="status">{{ t.translate('agenda_checking') }}</p> }
+  <div class="rows">
+    <h3>{{ t.translate('schedule_available') }}</h3>
+    @for (candidate of available; track candidate.id) {
+      <div class="row">
+        <div class="schedule-actions">
+          <app-schedule-avatar [name]="candidate.name" [image]="candidate.image" />
+          <div><strong>{{ candidate.name }}</strong>
+            @if (skillLabels(candidate)) { <br><small>{{ skillLabels(candidate) }}</small> }
+            @if (candidate.lastServed) { <br><small>{{ t.translate('schedule_last_served') }} {{ candidate.lastServed | date:'dd/MM/yyyy' }}</small> }
+          </div>
+        </div>
+        <p-button icon="pi pi-plus" [ariaLabel]="t.translate('schedule_assign') + ' ' + candidate.name"
+                  [disabled]="busy || loading" (onClick)="pick(candidate)" />
+      </div>
+    } @empty { <p class="muted">{{ t.translate('schedule_no_volunteers') }}</p> }
+    @if (blocked.length) { <h3>{{ t.translate('schedule_blocked') }}</h3> }
+    @for (candidate of blocked; track candidate.id) {
+      <div class="row blocked-candidate" aria-disabled="true">
+        <div class="schedule-actions"><i class="pi pi-lock" aria-hidden="true"></i><strong>{{ candidate.name }}</strong></div>
+        <small class="error">{{ t.translate(candidate.availability === 'CONFLICT_ASSIGNED' ? 'schedule_member_already_assigned' : 'schedule_member_unavailable') }}
+          {{ candidate.conflict?.conflictMinistryName }} {{ candidate.conflict?.conflictSkillName }} {{ candidate.reason }}</small>
+      </div>
+    }
+  </div>
+</p-drawer>

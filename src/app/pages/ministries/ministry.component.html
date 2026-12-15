@@ -13,7 +13,7 @@
     </div>
     <div class="entity-page__actions">
       @if (!saving) {
-        <a class="p-button p-button-outlined" [routerLink]="listRoute">{{ t.translate('common_action_cancel') }}</a>
+        <p-button type="button" [outlined]="true" [label]="t.translate('common_action_cancel')" (onClick)="cancel()" />
       }
       <p-button icon="pi pi-check" [loading]="saving" [disabled]="loading || loadFailed"
                 [label]="t.translate('common_action_save')" (onClick)="save()" />

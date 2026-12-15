@@ -1,0 +1,164 @@
+<section [class.entity-page]="!memberId()">
+  @if (memberId()) {
+    <h3>{{ t.translate('team_member_ministries') }}</h3>
+    <div class="schedule-actions">
+      @for (ministry of linked; track ministry.id) {
+        <p-button [label]="ministry.name" [outlined]="true" (onClick)="selected = ministry.id; load()" />
+      }
+    </div>
+    <div class="schedule-fields">
+      <app-dropdown [options]="ministries" optionLabel="name" optionValue="id" [label]="t.translate('agenda_ministry')"
+                    [ngModel]="selected" [ngModelOptions]="standalone" (ngModelChange)="selected = $event; load()" />
+    </div>
+  } @else {
+    <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+      <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:staffRoute ? '/home/dashboard' : '/member'}"
+                    [model]="isMinistryList ? [{label:t.translate('team_my_ministries')}] : [
+                      {label:t.translate(staffRoute ? 'ministries_title' : 'team_my_ministries'),
+                        routerLink:staffRoute ? '/home/register/ministries' : '/member/ministries'},
+                      {label:team?.ministry?.name || t.translate('team_title')}]" />
+    </nav>
+    <header class="entity-page__header">
+      <div>
+        <h1>{{ team?.ministry?.name || t.translate('team_my_ministries') }}</h1>
+        @if (!isMinistryList) { <p>{{ t.translate('team_page_description') }}</p> }
+      </div>
+      @if (!isMinistryList || managesAnyMinistry) {
+        <div class="entity-page__actions">
+          <p-button [routerLink]="staffRoute ? '/home/schedules' : '/member/schedules/manage'" icon="pi pi-calendar" [outlined]="true"
+                    [label]="t.translate('schedule_manage')" />
+        </div>
+      }
+    </header>
+  }
+  <div [class.entity-page__body]="!memberId()" class="schedule-body">
+    @if (error) { <p role="alert" class="error">{{ t.translate(error) }}</p> }
+    @if (isMinistryList) {
+      @if (busy) {
+        <app-loading [showLoading]="true" />
+      } @else if (!error) {
+        @if (myMinistries.length) {
+          <ul class="ministry-grid">
+            @for (ministry of myMinistries; track ministry.id) {
+              <li>
+                <ng-template #badge>
+                  <span class="ministry-card__badge" aria-hidden="true">
+                    <span class="ministry-card__seal"><i class="pi pi-star-fill"></i></span>
+                  </span>
+                  <span class="ministry-card__name">{{ ministry.name }}</span>
+                </ng-template>
+                @if (ministry.canManage) {
+                  <a class="ministry-card" [style.--ministry-accent]="ministry.color"
+                     [routerLink]="['/member/ministries', ministry.id]">
+                    <ng-container *ngTemplateOutlet="badge" />
+                    <i class="pi pi-arrow-right ministry-card__arrow" aria-hidden="true"></i>
+                  </a>
+                } @else {
+                  <div class="ministry-card" [style.--ministry-accent]="ministry.color">
+                    <ng-container *ngTemplateOutlet="badge" />
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="schedule-card schedule-card--empty muted" role="status">
+            <i class="pi pi-users" aria-hidden="true"></i>
+            <p>{{ t.translate('team_no_ministries') }}</p>
+          </div>
+        }
+      }
+    }
+    @if (team) {
+      @if (!memberId()) {
+        <nav class="schedule-actions schedule-tabs">
+          <p-button [label]="t.translate('team_title')" [outlined]="stage !== 'team'" (onClick)="stage = 'team'" />
+          <p-button [label]="t.translate('team_skills')" [outlined]="stage !== 'skills'" (onClick)="stage = 'skills'" />
+        </nav>
+      }
+      @if (stage === 'team') {
+        @if (!memberId() || !people.length) {
+          <section class="team-panel" [class.schedule-card]="!memberId()">
+            @if (!memberId()) { <h2>{{ t.translate('team_add') }}</h2> }
+            <div class="team-form" [class.team-form--with-role]="staffEditor && !memberId()">
+              @if (!memberId()) {
+                <app-auto-complete [searchOptions]="search" optionLabel="name" [label]="t.translate('team_search')"
+                                   [(ngModel)]="person" [ngModelOptions]="standalone" />
+              }
+              @if (staffEditor) {
+                <app-dropdown [options]="roles" optionLabel="label" optionValue="value"
+                              [label]="t.translate('team_role')" [(ngModel)]="role" [ngModelOptions]="standalone" />
+              }
+              <p-button icon="pi pi-plus" [label]="t.translate('team_add')" [disabled]="busy || !memberId() && !person" (onClick)="add()" />
+            </div>
+          </section>
+        }
+        @if (!memberId() || people.length) {
+          <section class="team-panel" [class.schedule-card]="!memberId()">
+            @if (!memberId()) { <h2>{{ t.translate('team_roster') }}</h2> }
+            <ul class="team-list">
+              @for (member of people; track member.id) {
+                <li class="team-list__item">
+                  <div class="team-person">
+                    <app-schedule-avatar [name]="member.name" [image]="member.image" />
+                    <div>
+                      <strong>{{ member.name }}</strong>
+                      <small>{{ t.translate('team_role_' + member.role.toLowerCase()) }}</small>
+                    </div>
+                  </div>
+                  <div class="team-controls" [class.team-controls--with-role]="staffEditor">
+                    @if (staffEditor) {
+                      <app-dropdown [options]="roles" optionLabel="label" optionValue="value" [label]="t.translate('team_role')"
+                                    [ngModel]="member.role" [ngModelOptions]="standalone" [disabled]="busy"
+                                    (ngModelChange)="update(member, $event, skillsByMember[member.id])" />
+                    }
+                    <app-multi-select [options]="skills" [label]="t.translate('team_skills')" [ngModel]="skillsByMember[member.id]"
+                                      [ngModelOptions]="standalone" [disabled]="busy" (ngModelChange)="update(member, null, $event ?? [])" />
+                    @if (staffEditor || member.role !== 'LEADER') {
+                      <p-button class="team-row-action" icon="pi pi-times" [text]="true" severity="danger"
+                                [ariaLabel]="t.translate('team_remove') + ' ' + member.name" [disabled]="busy" (onClick)="remove(member)" />
+                    }
+                  </div>
+                </li>
+              } @empty {
+                <li class="muted">{{ t.translate('team_no_members') }}</li>
+              }
+            </ul>
+          </section>
+        }
+      } @else {
+        <section class="team-panel schedule-card">
+          <h2>{{ t.translate(skillId ? 'team_edit_skill' : 'team_new_skill') }}</h2>
+          <div class="team-form team-form--skill">
+            <app-input-text [label]="t.translate('team_skill_name')" [maxLength]="120" [(ngModel)]="skillName" />
+            <app-input-text [label]="t.translate('common_description')" [maxLength]="500" [(ngModel)]="skillDescription" />
+            <p-button icon="pi pi-check" [label]="t.translate('common_action_save')" [disabled]="busy || !skillName.trim()" (onClick)="saveSkill()" />
+          </div>
+        </section>
+        <section class="team-panel schedule-card">
+          <h2>{{ t.translate('team_skills') }}</h2>
+          <ul class="team-list">
+            @for (skill of team.skills; track skill.id) {
+              <li class="team-list__item team-list__item--skill">
+                <div class="team-skill">
+                  <strong>{{ skill.name }}</strong>
+                  @if (!skill.active) { <small>{{ t.translate('team_skill_inactive') }}</small> }
+                  @if (skill.description) { <p>{{ skill.description }}</p> }
+                </div>
+                <div class="team-skill-actions">
+                  <p-button icon="pi pi-pencil" [text]="true" [ariaLabel]="t.translate('team_edit_skill') + ' ' + skill.name" (onClick)="edit(skill)" />
+                  @if (skill.active) {
+                    <p-button icon="pi pi-times" [text]="true" severity="danger"
+                              [ariaLabel]="t.translate('team_disable_skill') + ' ' + skill.name" [disabled]="busy" (onClick)="disableSkill(skill.id)" />
+                  }
+                </div>
+              </li>
+            } @empty {
+              <li class="muted">{{ t.translate('team_no_skills') }}</li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  </div>
+</section>

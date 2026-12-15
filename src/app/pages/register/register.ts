@@ -11,6 +11,7 @@ import {MemberFunctionComponent} from '../../components/member-function/member-f
 import {RecurringFinancialComponent} from '../recurring-financial/recurring-financial.component';
 
 export const config: RegisterRoutes[] = [
+  {header: 'agenda_spaces', view: 'churchSpaces', route: 'churchSpace', paramExtra: '', defaultFilter: ''},
   {header: 'ministries_title', view: 'ministries', route: 'ministry', paramExtra: '', defaultFilter: ''},
   {header: 'stock_categories', view: 'socialStockCategories', route: 'socialStockCategory', paramExtra: '', defaultFilter: ''},
   {header: 'stock_items', view: 'socialStockItems', route: 'socialStockItem', paramExtra: '', defaultFilter: ''},

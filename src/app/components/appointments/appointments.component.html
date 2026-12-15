@@ -1,78 +1,98 @@
-<form class="appointment-form" [formGroup]="formGroup" (ngSubmit)="onSave()">
-  <app-dropdown
-    formControlName="eventsType"
-    name="eventsType"
-    [field]="formGroup"
-    label="Tipo de evento *"
-    [options]="eventTypes"
-    optionLabel="name"/>
+<app-loading [showLoading]="loading" />
+<form class="entity-page" [formGroup]="formGroup" (ngSubmit)="onSave()">
+  <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/home/dashboard'}" [model]="[
+      {label:t.translate('scheduler'),routerLink:calendarRoute,queryParams:calendarParams},
+      {label:t.translate(isExisting ? 'entity_edit' : 'agenda_request')}]" />
+  </nav>
 
-  <div class="date-grid">
-    <app-input-date formControlName="initialDate" name="initialDate" [field]="formGroup" label="Início *"
-                    [showTime]="true"/>
-    <app-input-date formControlName="finalDate" name="finalDate" [field]="formGroup" label="Fim *" [showTime]="true"/>
-  </div>
-
-  <div class="field">
-    <label for="local">Local *</label>
-    <input id="local" type="text" pInputText formControlName="local">
-  </div>
-
-  <div class="field">
-    <label for="description">Descrição</label>
-    <textarea id="description" rows="3" pInputText formControlName="description"></textarea>
-  </div>
-
-  @if (!isExisting) {
-    <div class="field">
-      <label for="recurrenceType">Recorrência</label>
-      <select id="recurrenceType" formControlName="recurrenceType">
-        <option value="NONE">Não repetir</option>
-        <option value="WEEKLY">Semanal</option>
-      </select>
+  <header class="entity-page__header">
+    <div>
+      <h1>{{ t.translate(isExisting ? 'scheduler_edit_event' : 'agenda_request') }}</h1>
+      <p>{{ t.translate(isExisting ? 'entity_edit_description' : 'scheduler_request_description') }}</p>
     </div>
+    <div class="entity-page__actions">
+      <p-button type="button" [outlined]="true" (onClick)="backToCalendar()"
+                [label]="t.translate('common_action_cancel')" [disabled]="saving" />
+      <p-button type="submit" icon="pi pi-check" [loading]="saving" [disabled]="loading || loadFailed"
+                [label]="t.translate(isExisting ? 'common_action_save' : 'agenda_send')" />
+    </div>
+  </header>
 
-    @if (weekly) {
-      <fieldset class="week-days">
-        <legend>Dias da semana *</legend>
-        @for (day of weekDays; track day.value) {
-          <label>
-            <input
-              type="checkbox"
-              [checked]="selectedWeekDays.has(day.value)"
-              (change)="toggleWeekDay(day.value, $any($event.target).checked)">
-            {{ day.label }}
-          </label>
-        }
-      </fieldset>
-      <app-input-date formControlName="recurrenceEndDate" name="recurrenceEndDate" [field]="formGroup"
-                      label="Repetir até *"/>
-    }
-  }
+  <main class="entity-page__body appointment-body">
+    @if (error) { <p class="appointment-error" role="alert">{{ t.translate(error) }}</p> }
+    @if (!loading && !loadFailed) {
+      <section class="entity-section appointment-card">
+        <h2>{{ t.translate('entity_general_data') }}</h2>
+        <div class="entity-fields">
+          <app-dropdown class="span-4" formControlName="eventsType" name="eventsType" [field]="formGroup"
+                        [label]="t.translate('agenda_event_type') + ' *'" [options]="eventTypes" optionLabel="name" />
+          <app-input-date class="span-4" formControlName="initialDate" name="initialDate" [field]="formGroup"
+                          [label]="t.translate('agenda_start') + ' *'" [showTime]="true" />
+          <app-input-date class="span-4" formControlName="finalDate" name="finalDate" [field]="formGroup"
+                          [label]="t.translate('agenda_end') + ' *'" [showTime]="true" />
+          @if (canBook) {
+            @if (!formGroup.value.reserveAllSpaces) {
+              <app-dropdown class="span-6" formControlName="churchSpace" [options]="spaces" optionLabel="name"
+                            [label]="t.translate('agenda_space')" />
+            }
+            <app-dropdown class="span-6" formControlName="ministry" [options]="ministries" optionLabel="name"
+                          [label]="t.translate('agenda_ministry')" />
+          }
+          @if (!formGroup.value.churchSpace || formGroup.value.reserveAllSpaces || !canBook) {
+            <app-input-text formControlName="local" [label]="t.translate('scheduler_event_location')" />
+          }
+          <app-input-text formControlName="description" fieldType="input-text-area" [label]="t.translate('common_description')" />
+          @if (canBook) {
+            <div class="booking-option span-6">
+              <p-toggleswitch inputId="appointment-reserve-all" formControlName="reserveAllSpaces" />
+              <label for="appointment-reserve-all">{{ t.translate('agenda_all_spaces') }}</label>
+            </div>
+            <div class="booking-option span-6">
+              <p-toggleswitch inputId="appointment-public" formControlName="publicEvent" />
+              <label for="appointment-public">{{ t.translate('agenda_public_event') }}</label>
+            </div>
+          }
+        </div>
+      </section>
 
-  @if (formGroup.get('status')?.value === 'CANCELLED') {
-    <p class="cancelled-message">Este compromisso está cancelado.</p>
-  }
-
-  <div class="actions">
-    @if (isExisting) {
-      <p-button
-        severity="danger"
-        [outlined]="true"
-        label="Excluir"
-        type="button"
-        (onClick)="deleteEvent()"/>
-      @if (formGroup.get('status')?.value !== 'CANCELLED') {
-        <p-button
-          severity="warn"
-          [outlined]="true"
-          label="Cancelar evento"
-          type="button"
-          (onClick)="cancelEvent()"/>
+      @if (!isExisting) {
+        <section class="entity-section appointment-card">
+          <h2>{{ t.translate('scheduler_recurrence') }}</h2>
+          <div class="entity-fields">
+            <div class="booking-option">
+              <p-toggleswitch inputId="appointment-weekly" [ngModel]="weekly" [ngModelOptions]="{standalone:true}"
+                              (ngModelChange)="formGroup.get('recurrenceType')?.setValue($event ? 'WEEKLY' : 'NONE')" />
+              <label for="appointment-weekly">{{ t.translate('agenda_weekly') }}</label>
+            </div>
+            @if (weekly) {
+              <fieldset class="week-days span-8">
+                <legend>{{ t.translate('scheduler_recurrence_days') }}</legend>
+                @for (day of weekDays; track day; let i = $index) {
+                  <label>
+                    <input type="checkbox" [checked]="selectedWeekDays.has(day)"
+                           (change)="toggleWeekDay(day, $any($event.target).checked)" />
+                    {{ weekdayLabels[i] }}
+                  </label>
+                }
+              </fieldset>
+              <app-input-date class="span-4" formControlName="recurrenceEndDate" name="recurrenceEndDate" [field]="formGroup"
+                              [label]="t.translate('agenda_recurrence_end') + ' *'" />
+            }
+          </div>
+        </section>
+      } @else {
+        <section class="appointment-actions">
+          @if (formGroup.value.status === 'CANCELLED') {
+            <p>{{ t.translate('scheduler_event_cancelled') }}</p>
+          } @else {
+            <p-button severity="warn" [outlined]="true" [label]="t.translate('scheduler_cancel_event')"
+                      [disabled]="saving" (onClick)="cancelEvent()" />
+          }
+          <p-button severity="danger" [outlined]="true" [label]="t.translate('datatable_delete')"
+                    [disabled]="saving" (onClick)="deleteEvent()" />
+        </section>
       }
     }
-    <span class="actions__spacer"></span>
-    <p-button [outlined]="true" label="Fechar" type="button" (onClick)="onCancel()"/>
-    <p-button label="Salvar" type="submit"/>
-  </div>
+  </main>
 </form>

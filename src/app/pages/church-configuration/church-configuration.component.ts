@@ -15,9 +15,11 @@ import {
   TransparencyPlanAccount
 } from '../../services/member-portal/member-transparency.service';
 
+import { RouterLink } from '@angular/router';
+
 @Component({
   selector: 'app-church-configuration',
-  imports: [SharedCommonModule],
+  imports: [SharedCommonModule, RouterLink],
   providers: [CrudService, ToastService],
   templateUrl: './church-configuration.component.html',
   styleUrl: './church-configuration.component.scss'

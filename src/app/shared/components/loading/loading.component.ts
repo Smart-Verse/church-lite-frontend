@@ -1,5 +1,6 @@
 
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
+import { TranslateService } from '../../services/translate/translate.service';
 
 @Component({
     selector: 'app-loading',
@@ -8,5 +9,7 @@ import { Component, Input } from '@angular/core';
     styleUrl: './loading.component.scss'
 })
 export class LoadingComponent {
+  readonly translate = inject(TranslateService);
+
   @Input() showLoading = false;
 }

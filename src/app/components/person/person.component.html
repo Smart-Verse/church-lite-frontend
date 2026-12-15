@@ -356,6 +356,9 @@
               </div>
             }
           </div>
+          @if (_type === 'MEMBER' && memberId) {
+            <app-ministry-team [memberId]="memberId" [staff]="true" />
+          }
         </section>
       }
     </div>

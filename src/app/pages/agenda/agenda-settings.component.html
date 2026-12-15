@@ -1,0 +1,85 @@
+<section class="entity-page">
+  <nav class="entity-page__breadcrumb" aria-label="Breadcrumb">
+    <p-breadcrumb [home]="{icon:'pi pi-home',routerLink:'/home/dashboard'}" [model]="[
+      {label:t.translate('scheduler'),routerLink:'/home/scheduler'},
+      {label:t.translate('agenda_settings')}]" />
+  </nav>
+  <header class="entity-page__header">
+    <div>
+      <h1>{{ t.translate('agenda_settings') }}</h1>
+      <p>{{ t.translate('agenda_settings_description') }}</p>
+    </div>
+    <div class="entity-page__actions">
+      <p-button routerLink="/home/agenda-approvals" icon="pi pi-check-square" [outlined]="true"
+                [label]="t.translate('agenda_approvals')" />
+    </div>
+  </header>
+
+  <app-loading [showLoading]="!loaded && busy" />
+  <main class="entity-page__body settings-body">
+    @if (error) { <p class="error" role="alert">{{ t.translate(error) }}</p> }
+    @if (loaded) {
+      <section class="entity-section settings-card">
+        <h2>{{ t.translate('agenda_approvers') }}</h2>
+        @if (isPastor) {
+          <div class="entity-fields approver-fields">
+            <app-auto-complete class="span-6" [label]="t.translate('agenda_approver_member')" [searchOptions]="searchApprovers"
+                               optionLabel="name" [(ngModel)]="person" />
+            <p-button class="span-4" icon="pi pi-plus" [label]="t.translate('agenda_appoint')"
+                      [disabled]="busy || !person?.id" (onClick)="appoint()" />
+          </div>
+        } @else {
+          <p class="muted">{{ t.translate('agenda_pastor_only') }}</p>
+        }
+        @if (approvers.length) {
+          <ul class="approvers">
+            @for (approver of approvers; track approver.id) {
+              <li>
+                <div class="approver-name">
+                  <i class="pi" [class.pi-shield]="approver.pastor" [class.pi-user]="!approver.pastor" aria-hidden="true"></i>
+                  <span>{{ approver.name }}</span>
+                  @if (approver.pastor) { <small class="muted">{{ t.translate('agenda_pastor') }}</small> }
+                </div>
+                @if (isPastor && !approver.pastor) {
+                  <p-button icon="pi pi-times" [text]="true" severity="danger" [label]="t.translate('agenda_revoke')"
+                            [disabled]="busy" (onClick)="revoke(approver.id)" />
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">{{ t.translate('agenda_no_approvers') }}</p>
+          <p-button routerLink="/home/church-configuration" [text]="true" [label]="t.translate('church_configuration_title')" />
+        }
+      </section>
+
+      @if (link) {
+        <section class="entity-section settings-card">
+          <h2>{{ t.translate('agenda_public_settings') }}</h2>
+          <div class="switch-row">
+            <p-toggleswitch inputId="public-agenda-enabled" [ngModel]="link.enabled"
+                            [disabled]="busy" (ngModelChange)="enable($event)" />
+            <label for="public-agenda-enabled">{{ t.translate('agenda_public_link') }}</label>
+          </div>
+          <div class="link-row">
+            @if (link.enabled) {
+              <a [href]="url" target="_blank" rel="noopener">{{ url }}</a>
+            }
+            <p-button [label]="t.translate('agenda_copy_link')" [outlined]="true" icon="pi pi-copy"
+                      [disabled]="!link.enabled || busy" (onClick)="copy()" />
+            <p-button [label]="t.translate('agenda_rotate_link')" [text]="true" [disabled]="busy"
+                      (onClick)="confirmRotate = !confirmRotate" />
+          </div>
+          @if (copied) { <p role="status">{{ t.translate('agenda_link_copied') }}</p> }
+          @if (confirmRotate) {
+            <p role="alert">{{ t.translate('agenda_rotate_warning') }}</p>
+            <div class="link-row">
+              <p-button [label]="t.translate('common_action_cancel')" [outlined]="true" (onClick)="confirmRotate = false" />
+              <p-button [label]="t.translate('agenda_rotate_link')" [disabled]="busy" (onClick)="rotate()" />
+            </div>
+          }
+        </section>
+      }
+    }
+  </main>
+</section>

@@ -1,85 +1,44 @@
-:host {
-  display: block;
-}
+@use '../../shared/styles/entity-page';
 
-.appointment-form {
+.appointment-body {
   display: grid;
   gap: 1rem;
+  padding-top: 1rem;
 }
 
-.field {
-  display: grid;
-  gap: 0.4rem;
+.appointment-card {
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  min-width: 0;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 1rem;
 }
 
-.field label,
-.week-days legend {
-  color: var(--p-text-muted-color);
-  font-size: 0.875rem;
-  font-weight: 600;
+.booking-option, .week-days, .appointment-actions {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
 }
 
-.field input,
-.field select,
-.field textarea {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--p-form-field-border-color);
-  border-radius: var(--p-form-field-border-radius);
-  color: var(--p-text-color);
-  background: var(--p-form-field-background);
-}
-
-.date-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+.week-days, .appointment-actions {
+  flex-wrap: wrap;
 }
 
 .week-days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  padding: 1rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 0.5rem;
+  padding: .75rem 0;
+  border: 0;
 }
 
 .week-days label {
   display: inline-flex;
+  gap: .25rem;
   align-items: center;
-  gap: 0.35rem;
 }
 
-.cancelled-message {
+.appointment-actions p, .appointment-error {
   margin: 0;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-  color: var(--p-red-700);
-  background: var(--p-red-50);
 }
 
-.actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding-top: 0.75rem;
-}
-
-.actions__spacer {
-  flex: 1;
-}
-
-@media (max-width: 640px) {
-  .date-grid {
-    grid-template-columns: 1fr;
-  }
-  .actions__spacer {
-    display: none;
-  }
-  .actions p-button {
-    flex: 1;
-  }
+.appointment-error {
+  color: var(--p-red-500);
 }

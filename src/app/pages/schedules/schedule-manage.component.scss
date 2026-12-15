@@ -1,0 +1,43 @@
+@use 'schedule-page';
+
+.details-content {
+  display: grid;
+  min-width: 0;
+  gap: .85rem;
+}
+
+.time {
+  display: grid;
+  gap: .35rem;
+}
+
+.editor-fields {
+  gap: 1.4rem;
+}
+
+.schedule-toolbar app-dropdown {
+  width: min(100%, 22rem);
+  min-width: 0;
+}
+
+.time input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: .55rem;
+  border: 1px solid var(--p-form-field-border-color);
+  border-radius: var(--p-form-field-border-radius);
+  background: var(--p-form-field-background);
+  color: var(--p-text-color);
+  font: inherit;
+}
+
+.blocked-candidate {
+  justify-content: flex-start;
+}
+
+.blocked-candidate small {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
